@@ -1,10 +1,10 @@
 === Plugin Name ===
 Contributors: jgrietveld
 Donate link: http://callnowbutton.com/donate/
-Tags: call, contact, customers, sell, sales, leads, convert, conversions
+Tags: call, contact, customers, sell, sales, leads, convert, conversions, call now button
 Requires at least: 2.7
-Tested up to: 4.8
-Stable tag: 0.2.0
+Tested up to: 4.9
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,9 @@ No more complicated copy-and-pasting or memorizing the phone number!
 ###Could not be easier!
 The settings are very easy: enable and enter your phone number. That's it!
 
-But if you want more control, you can always open up the Advanced Settings and change the default behavior.
+If you want to add some text to your button, that's possible. Entering text is fully optional - leaving it empty will show a nice phone icon to your visitors.
+
+You want even more control? Open up the Advanced Settings and change the default behavior.
 
 ###Only for mobile optimized themes
 Usage at this point is only for responsive websites (websites optimized for display on mobile devices).
@@ -52,7 +54,7 @@ In the Settings section on your WordPress Dashboard you'll find a new addition: 
 
 The button will only work on websites that use a responsive theme. Responsive means that the website adapts to the size of the screen it's being viewed on. Simply put, if you need to zoom in to be able to read the text of your website on your mobile phone, the plugin will not work.
 
-= Do I add a country code to my phone number? =
+= Do I have to add a country code to my phone number? =
 
 You don't have to but i recommend that you do to increase your options internationally.
 
@@ -64,6 +66,10 @@ Up to you. Your phone will understand both!
 
 Yes! You can easily change the color of the button and make it sit in the left or right corner. Or spread it out over the full bottom of the phone screen.
 
+= I only want to show the button on a few pages. Is that possible?
+
+Yes, you can now enter the IDs of posts and pages you wish to include or exclude.
+
 = I need way more flexibility! Isn't there a PRO version that I can use? =
 
 Yes, this is coming soon. We're currently looking for testers so if you want to give it a try already, please sign up at callnowbutton.com
@@ -71,13 +77,22 @@ Yes, this is coming soon. We're currently looking for testers so if you want to 
 
 == Screenshots ==
 
-1. What the Call Now Button will look like
-2. All the required settings
-3. Advanced Settings: Set your button's color
-4. Advanced Settings: More options
+1. The default look of the Call Now Button
+2. The Call Now Button with Text
+3. All the required settings
+4. Advanced Settings: Set your button's color
+5. Advanced Settings: More options
 
 
 == Changelog ==
+
+= 0.3  =
+* Added the option to add text to your button
+* Added option to either include or exclude certain posts and pages to show the button on (this used to be just exclude)
+* Some small design changes to the button
+
+= 0.2.1  =
+* Fix for conflict with certain 3rd party plugins
 
 = 0.2.0  =
 * New circular button design

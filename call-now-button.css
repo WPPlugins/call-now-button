@@ -30,10 +30,10 @@
     margin: 10px 0;
 }
 p.submit,
-.cnb_settings {
+#cnb_settings {
 	display: inline-block;
 }
-.cnb_settings {
+#cnb_settings {
     margin-left: 25px;
     cursor: pointer;
 }
