@@ -4,7 +4,7 @@ Donate link: http://callnowbutton.com/donate/
 Tags: call, contact, customers, sell, sales, leads, convert, conversions, call now button
 Requires at least: 2.7
 Tested up to: 4.9
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -85,6 +85,9 @@ Yes, this is coming soon. We're currently looking for testers so if you want to 
 
 
 == Changelog ==
+
+= 0.3.1  =
+* Small bug fix
 
 = 0.3  =
 * Added the option to add text to your button

@@ -3,7 +3,7 @@
 Plugin Name: Call Now Button
 Plugin URI: http://callnowbutton.com
 Description: Mobile visitors will see a call now button fixed at the bottom of your site 
-Version: 0.3.0
+Version: 0.3.1
 Author: Jerry Rietveld
 Author URI: http://www.jgrietveld.com
 License: GPL2
@@ -26,7 +26,7 @@ License: GPL2
 */
 ?>
 <?php
-define('CNB_VERSION','0.3');
+define('CNB_VERSION','0.3.1');
 add_action('admin_menu', 'register_cnb_page');
 add_action('admin_init', 'cnb_options_init');
 
@@ -368,8 +368,8 @@ function cnb_get_options() { // Grabbing existing settings and creating them if 
 
 function cnb_update_options() {
 	$cnb_options = get_option('cnb');
-	if(!array_key_exists('version', $cnb_options) || $cnb_options['version'] != CNB_VERSION) { // Check current version and if it needs an update
-		$version = array_key_exists('version', $cnb_options) ? substr($cnb_options['version'], 0, 3) : 0.1;
+	$version = array_key_exists('version', $cnb_options) ? substr($cnb_options['version'], 0, 3) : 0.1;
+	if($version != substr(CNB_VERSION, 0, 3)) { // Check current version and if it needs an update
 		$cnb_options['active'] = isset($cnb_options['active']) ? 1 : 0;
 		$default_options = array(
 							  'active' => $cnb_options['active'],
