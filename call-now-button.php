@@ -3,7 +3,7 @@
 Plugin Name: Call Now Button
 Plugin URI: http://callnowbutton.com
 Description: Mobile visitors will see a call now button fixed at the bottom of your site 
-Version: 0.3.1
+Version: 0.3.2
 Author: Jerry Rietveld
 Author URI: http://www.jgrietveld.com
 License: GPL2
@@ -26,13 +26,19 @@ License: GPL2
 */
 ?>
 <?php
-define('CNB_VERSION','0.3.1');
+define('CNB_VERSION','0.3.2');
 add_action('admin_menu', 'register_cnb_page');
 add_action('admin_init', 'cnb_options_init');
 
-$cnb_changelog = array(
-	'0.3' => 'You can now add text to your button and it\'s possible to switch between including and excluding specific pages.',
-	'0.2' => 'The Call Now Button has a fresh new look! If you prefer the old button, you can <span class="cnb-switch-back">switch back</span> in the Advanced Settings. <a href="http://callnowbutton.com/new-button-design/" target="_blank" class="cnb-external"><i>See the difference &raquo;</i></a>'
+$cnb_changelog = 
+array(
+	array(
+		'3.2' => 'Option to hide icon in text button, small bug fixes.',
+		'3.1' => 'You can now add text to your button and it\'s possible to switch between including and excluding specific pages.',
+		'3.0' => 'Option to add text to your button.',
+		'2.1' => 'Some small fixes',
+		'2.0' => 'The Call Now Button has a fresh new look! If you prefer the old button, you can <span class="cnb-switch-back">switch back</span> in the Advanced Settings. <a href="http://callnowbutton.com/new-button-design/" target="_blank" class="cnb-external"><i>See the difference &raquo;</i></a>'
+	)
 );
 
 $cnb_settings = cnb_get_options(); // Grabbing the settins and checking for latest version OR creating the options file for first time installations
@@ -42,10 +48,9 @@ $cnb_updated = $cnb_settings['updated'];
 
 $cnb_options['active'] = isset($cnb_options['active']) ? 1 : 0;
 $cnb_options['classic'] = isset($cnb_options['classic']) ? 1 : 0;
+$cnb_options['hideIcon'] = isset($cnb_options['hideIcon']) ? 1 : 0;
 
 $plugin_title = apply_filters( 'cnb_plugin_title',  'Call Now Button');
-
-
 
 add_action( 'admin_enqueue_scripts', 'cnb_enqueue_color_picker' ); // add the color picker
 
@@ -74,6 +79,7 @@ function call_now_settings_page() {
 	
 	<div class="wrap">	
 		<h1>Call Now Button <span class="version">v<?php echo CNB_VERSION;?></span></h1>
+		
 	<!--## NOTIFICATION BARS ##  -->
 		<?php 
 		// Display notification that the button is active or inactive
@@ -93,17 +99,15 @@ function call_now_settings_page() {
 		if($cnb_updated[0]) { ?>
 		<div class="notice-warning notice is-dismissible">
 			<?php
-				foreach ($cnb_changelog as $key => $value) { // Only on first run after update show list of changes since last update
-					if($cnb_updated[1] == $key) {
-						break;
-					} else {
+				$cnb_old_version = substr($cnb_updated[1],2);
+				foreach ($cnb_changelog[0] as $key => $value) { // Only on first run after update show list of changes since last update
+					if($key > $cnb_old_version) {
 						echo '<p><span class="dashicons dashicons-yes"></span> ' . $value . '</p>';
 					}
 				}
 			?>
 		</div>
 		<?php } ?>
-
 
 <form method="post" action="options.php" class="cnb-container">
 	<?php settings_fields('cnb_options'); ?>
@@ -122,8 +126,9 @@ function call_now_settings_page() {
 			<th scope="row">Button text:</th>
 			<td>
 				<input id="buttonTextField" type="text" name="cnb[text]" value="<?php echo $cnb_options['text']; ?>" maxlength="30" />
-				<p class="description lengthwarning " style="color:#C00"></p>
-				<p class="description notempty">We recommend that you stay under 15 character and that you always check if the text fits on your button. <span class="whatsThis">(<a href="http://callnowbutton.com/call-now-button-text-buttons/" target="_blank">Learn why...</a>)</span></p>
+				<input id="hideIcon" name="cnb[hideIcon]" type="checkbox" value="1" <?php checked('1', $cnb_options['hideIcon']); ?> /> <label class="small-italic" title="hide" for="hideIcon">Hide icon</label>
+
+				<p class="description">Make sure to check on your phone if the text fits your button! <span class="whatsThis">(<a href="http://callnowbutton.com/call-now-button-text-buttons/" target="_blank">Learn why...</a>)</span></p>
 			</td>
 		</tr>
 	</table>
@@ -267,13 +272,16 @@ if(get_option('cnb') && !is_admin()) {
 			// NEWEST BUTTON DESIGN
 				$credits = "\n<!-- Call Now Button ".CNB_VERSION." by Jerry Rietveld (callnowbutton.com) -->\n";
 
-				$ButtonShape = "width:65px; height:65px; border-radius:80px; border-top:1px solid ".changeColor($cnb_options['color'], 'lighter')."; border-bottom: 1px solid ".changeColor($cnb_options['color'], 'darker')."; bottom:15px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);";
+				$ButtonShape = "width:65px; height:65px; border-radius:50%; border-top:1px solid ".changeColor($cnb_options['color'], 'lighter')."; bottom:15px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);";
 
 				if($cnb_options['appearance'] == 'full' || $showTextButton) {
 					$ButtonAppearance = "width:100%;left:0;bottom:0;height:60px;border-top:1px solid ".changeColor($cnb_options['color'], 'lighter')."; border-bottom:1px solid ".changeColor($cnb_options['color'], 'darker').";";
 					$ButtonExtra = "body {padding-bottom:60px;}";
 					if($showTextButton) {
-						$ButtonAppearance .= $ButtonAppearance . "text-shadow: 0 1px ".changeColor($cnb_options['color'], 'darker')."; text-align:center;color:#fff; font-weight:600; font-size:120%; padding-right:27px; overflow: hidden;";
+						$ButtonAppearance .= "text-shadow: 0 1px ".changeColor($cnb_options['color'], 'darker')."; text-align:center;color:#fff; font-weight:600; font-size:120%;  overflow: hidden;";
+						if(!isset($cnb_options['hideIcon'])) {
+							$ButtonAppearance .= 'padding-right:27px;';
+						}
 					}
 				}			
 				elseif($cnb_options['appearance'] == 'left'  ) {
@@ -302,29 +310,35 @@ if(get_option('cnb') && !is_admin()) {
 		add_action('wp_head', 'cnb_head');
 		
 		function cnb_footer() {
-			$alloptions = get_option('cnb');
+			$cnb_options = get_option('cnb');
 						
-			if(isset($alloptions['show']) && $alloptions['show'] != "") {
-				$show = explode(',', str_replace(' ', '' ,$alloptions['show']));
+			if(isset($cnb_options['show']) && $cnb_options['show'] != "") {
+				$show = explode(',', str_replace(' ', '' ,$cnb_options['show']));
 				$limited = TRUE;
-				$include = ($alloptions['limit'] == 'include') ? TRUE : FALSE; // FALSE meanse IDs should be excluded
+				$include = ($cnb_options['limit'] == 'include') ? TRUE : FALSE; // FALSE meanse IDs should be excluded
 			} else {
 				$limited = FALSE;
 			}
 			
-			if($alloptions['tracking'] == '1') { // for ga.js
+			if($cnb_options['tracking'] == '1') { // for ga.js
 				$tracking = "onclick=\"_gaq.push(['_trackEvent', 'Contact', 'Call Now Button', 'Phone']);\""; 
-			} elseif($alloptions['tracking'] == '2') { // for analytics.js
+			} elseif($cnb_options['tracking'] == '2') { // for analytics.js
 				$tracking = "onclick=\"ga('send', 'event', 'Contact', 'Call Now Button', 'Phone');\""; 
-			} elseif($alloptions['tracking'] == '3') { // for gtag.js
-				$tracking = "onclick=\"gtag('event', 'Call Now Button', {'event_category': 'contact', 'event_label': 'phone'});\"";
+			} elseif($cnb_options['tracking'] == '3') { // for gtag.js
+				$tracking = "onclick=\"gtag('event', 'Call Now Button', {event_category: 'contact', event_label: 'phone'});\"";
 			} else {
 				$tracking = "";
 			}
 
-			$buttonText = ($alloptions['text'] == '') ? '&nbsp;' : '<img src="data:image/svg+xml;base64,'.svg(changeColor($alloptions['color'], 'darker')).'" width="55">'. $alloptions['text'];
+			if($cnb_options['text'] == '') {
+				$buttonText = '';
+			} elseif(isset($cnb_options['hideIcon'])) {
+				$buttonText = $cnb_options['text'];
+			} else {
+				$buttonText = '<img src="data:image/svg+xml;base64,'.svg(changeColor($cnb_options['color'], 'darker')).'" width="55">'. $cnb_options['text'];
+			}
 
-			$callLink = '<a href="tel:'.$alloptions['number'].'" id="callnowbutton" '.$tracking.'>'.$buttonText.'</a>';
+			$callLink = '<a href="tel:'.$cnb_options['number'].'" id="callnowbutton" '.$tracking.'>'.$buttonText.'</a>';
 			
 			if($limited) {
 				if($include) {
@@ -350,6 +364,7 @@ function cnb_get_options() { // Grabbing existing settings and creating them if 
 							  'active',
 							  'number' => '',
 							  'text' => '',
+							  'hideIcon' => 0,
 							  'color' => '#009900',
 							  'appearance' => 'right',
 							  'tracking' => 0,
@@ -365,30 +380,48 @@ function cnb_get_options() { // Grabbing existing settings and creating them if 
 	$cnb_options['updated'] = isset($updated) ? $updated : array(false, substr(CNB_VERSION, 0, 3));
 	return $cnb_options;
 }
-
+function cnb_update_needed() { //compares version numbers
+	$cnb_options = get_option('cnb');
+	$pluginVersion 	= CNB_VERSION;
+	$setupVersion 	= array_key_exists('version', $cnb_options) ? $cnb_options['version'] : 0.1;
+	if($pluginVersion == $setupVersion) {
+		$output = false;
+	} elseif(substr($pluginVersion,0,3) > substr($setupVersion,0,3)) {
+		$output = true;
+	} elseif(substr($pluginVersion,0,3) == substr($setupVersion,0,3)) {
+		$output = (substr($pluginVersion,-1) > substr($setupVersion,-1)) ? true : false;
+	} else {
+		$output = false;
+	}
+	return $output;
+}
 function cnb_update_options() {
 	$cnb_options = get_option('cnb');
-	$version = array_key_exists('version', $cnb_options) ? substr($cnb_options['version'], 0, 3) : 0.1;
-	if($version != substr(CNB_VERSION, 0, 3)) { // Check current version and if it needs an update
+	//$version = array_key_exists('version', $cnb_options) ? substr($cnb_options['version'], 0, 3) : 0.1;
+	if(cnb_update_needed()) { // Check current version and if it needs an update
 		$cnb_options['active'] = isset($cnb_options['active']) ? 1 : 0;
+		$cnb_options['text'] = isset($cnb_options['text']) ? $cnb_options['text'] : "";
+		$cnb_options['hideIcon'] = isset($cnb_options['hideIcon']) ? $cnb_options['hideIcon'] : 0;
+		$cnb_options['limit'] = isset($cnb_options['limit']) ? $cnb_options['limit'] : 'include';
 		$default_options = array(
 							  'active' => $cnb_options['active'],
 							  'number' => $cnb_options['number'],
-							  'text' => '',
+							  'text' => $cnb_options['text'],
+							  'hideIcon' => $cnb_options['hideIcon'],
 							  'color' => $cnb_options['color'],
 							  'appearance' => $cnb_options['appearance'],
 							  'tracking' => $cnb_options['tracking'],
 							  'show' => $cnb_options['show'],
-							  'limit' => 'include',
+							  'limit' => $cnb_options['limit'],
 							  'version' => CNB_VERSION
 							  );
 		if(array_key_exists('classic', $cnb_options) && $cnb_options['classic'] == 1 ) {
 			$default_options['classic'] = 1;
 		}
 		update_option('cnb',$default_options);
-		$updated = array(true, $version);  // Updated and previous version number
+		$updated = array(true, $cnb_options['version']);  // Updated and previous version number
 	} else {
-		$updated = array(false, $version); // Not updated and current version number
+		$updated = array(false, $cnb_options['version']); // Not updated and current version number
 	}
 	return $updated;
 }
