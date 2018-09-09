@@ -4,7 +4,7 @@ Donate link: http://callnowbutton.com/donate/
 Tags: call, contact, customers, sell, sales, leads, convert, conversions, call now button
 Requires at least: 2.7
 Tested up to: 4.9
-Stable tag: 0.3.2
+Stable tag: 0.3.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,9 +54,21 @@ In the Settings section on your WordPress Dashboard you'll find a new addition: 
 
 The button will only work on websites that use a responsive theme. Responsive means that the website adapts to the size of the screen it's being viewed on. Simply put, if you need to zoom in to be able to read the text of your website on your mobile phone, the plugin will not work.
 
+= My website is responsive but I don't see the button
+
+Check if you have any caching plugins active on your website. Your website is likely cached and you're looking at an older copy of your website. Delete/empty the cache and reload your website.
+
+= I updated the button but I'm not seeing the changes on my website
+
+You have a caching plugin active on your website and you are looking at a cached version of your website. Delete/empty the cache and reload your website.
+
+= I only see the button on some pages of my website
+
+You have a caching plugin active on your website and the cached pages are showing an older version of your website. Delete/empty the cache and reload the pages. 
+
 = Do I have to add a country code to my phone number? =
 
-You don't have to but i recommend that you do to increase your options internationally.
+You don't have to but I recommend that you do to increase your options internationally.
 
 = Do I start the number with + or 00? =
 
@@ -85,6 +97,10 @@ Yes, this is coming soon. We're currently looking for testers so if you want to 
 
 
 == Changelog ==
+
+= 0.3.3  =
+* Check for active caching plugin 
+* Added links from plugins page to settins page
 
 = 0.3.2  =
 * Option to hide icon in text button

@@ -3,7 +3,7 @@
 Plugin Name: Call Now Button
 Plugin URI: http://callnowbutton.com
 Description: Mobile visitors will see a call now button fixed at the bottom of your site 
-Version: 0.3.2
+Version: 0.3.3
 Author: Jerry Rietveld
 Author URI: http://www.jgrietveld.com
 License: GPL2
@@ -26,13 +26,17 @@ License: GPL2
 */
 ?>
 <?php
-define('CNB_VERSION','0.3.2');
+define('CNB_VERSION','0.3.3');
+define('CNB_BASENAME', plugin_basename( __FILE__ ) );
+define('CNB_BASEFOLDER', plugin_basename( dirname( __FILE__ ) ) );
+define('CNB_FILENAME', str_replace( CNB_BASEFOLDER.'/', '', CNB_BASENAME ) );
 add_action('admin_menu', 'register_cnb_page');
 add_action('admin_init', 'cnb_options_init');
 
 $cnb_changelog = 
 array(
 	array(
+		'3.3' => 'Some small improvements.',
 		'3.2' => 'Option to hide icon in text button, small bug fixes.',
 		'3.1' => 'You can now add text to your button and it\'s possible to switch between including and excluding specific pages.',
 		'3.0' => 'Option to add text to your button.',
@@ -48,7 +52,7 @@ $cnb_updated = $cnb_settings['updated'];
 
 $cnb_options['active'] = isset($cnb_options['active']) ? 1 : 0;
 $cnb_options['classic'] = isset($cnb_options['classic']) ? 1 : 0;
-$cnb_options['hideIcon'] = isset($cnb_options['hideIcon']) ? 1 : 0;
+$cnb_options['hideIcon'] = isset($cnb_options['hideIcon']) ? $cnb_options['hideIcon'] : 0;
 
 $plugin_title = apply_filters( 'cnb_plugin_title',  'Call Now Button');
 
@@ -66,6 +70,28 @@ function cnb_enqueue_color_picker( $hook_suffix ) {
 function cnb_admin_styling() {
 	wp_enqueue_style( 'cnb_styling' );
 }
+
+function cnb_plugin_meta($links, $file) {
+	if ( $file == CNB_BASENAME ) {
+		$cnb_new_links = array(
+		sprintf( '<a href="options-general.php?page=%s">%s</a>', CNB_FILENAME, __('Settings')),
+		'<a href="http://callnowbutton.com/support/">Support</a>');
+		array_push(
+			$links,
+			$cnb_new_links[0],
+			$cnb_new_links[1]
+		);
+	}	
+	return $links;
+}
+add_filter( 'plugin_row_meta', 'cnb_plugin_meta', 10, 2 );
+
+function cnb_plugin_add_settings_link( $links ) {
+    array_unshift( $links, sprintf( '<a href="options-general.php?page=%s">%s</a>', CNB_FILENAME, __('Settings') ) );
+  	return $links;
+}
+add_filter( 'plugin_action_links_'. CNB_BASENAME, 'cnb_plugin_add_settings_link' );
+
 function cnb_options_init() {
 	register_setting('cnb_options','cnb');
 	wp_register_style( 'cnb_styling', plugins_url('call-now-button.css', __FILE__), false, CNB_VERSION, 'all' );
@@ -87,13 +113,19 @@ function call_now_settings_page() {
 			echo '<div class="notice-error notice"><p>The Call Now Button is currently <b>inactive</b>.</p></div>';
 		}
 
+		// Display notification that there's a caching plugin active
+		if(isset($_GET['settings-updated'])) {
+			$cnb_caching_check = cnb_check_for_caching();
+			if(is_array($cnb_caching_check)) {
+				echo '<div class="notice-error notice"><p><span class="dashicons dashicons-warning"></span> Your website is using a <strong><i>Caching Plugin</i></strong> ('.$cnb_caching_check[0].'). If you\'re not seeing your button or your changes, make sure you empty your cache first.</p></div>';
+			}
+		} 
+
 		// Display notification that the button is limited to a number of posts/pages
 		if($cnb_options['active']==1 && $cnb_options['show'] != "") {
 			echo '<div class="notice-error notice">'.
 			'<p><span>Appearance of the Button is <b>limited</b><span class="hide-on-mobile"> to specific Posts or Pages</span>. <span class="check-settings">Review settings &raquo;</span></p></div>';
 		}
-
-		
 
 		// inform exisiting users about update to the button design
 		if($cnb_updated[0]) { ?>
@@ -448,5 +480,30 @@ function buttonActive() {
 	$cnb_options = get_option('cnb');
 	if(isset($cnb_options['active'])) { $output = true; } else { $output = false; }
 	return $output;
+}
+
+function cnb_check_for_caching() {
+	$caching_plugins = array(
+		'autoptimize/autoptimize.php',
+		'breeze/breeze.php',
+		'cache-control/cache-control.php',
+		'cache-enabler/cache-enabler.php',
+		'comet-cache/comet-cache.php',
+		'fast-velocity-minify/fvm.php',
+		'hyper-cache/plugin.php',
+		'litespeed-cache/litespeed-cache.php',
+		'simple-cache/simple-cache.php',
+		'w3-total-cache/w3-total-cache.php',
+		'wp-fastest-cache/wpFastestCache.php',
+		'wp-super-cache/wp-cache.php'
+	);
+	foreach ($caching_plugins as $plugin) {
+		if ( is_plugin_active( $plugin ) ) {
+			$output = TRUE;
+			$output = array(explode('/', $plugin)[0], TRUE);
+			break;
+		}
+	}
+	return isset($output) ? $output : FALSE;
 }
 ?>
