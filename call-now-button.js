@@ -25,4 +25,14 @@ jQuery(document).ready(function($){
         	scrollTop: $("tr.classic").offset().top
     	}, 500);
 	});
+	$("a#paypalLink").click(function(e){
+		e.preventDefault();
+		$("#paypal").click();
+	});
 });
+var cnb_slider = document.getElementById("cnb_slider");
+var cnb_slider_value = document.getElementById("cnb_slider_value");
+cnb_slider_value.innerHTML = Math.round(cnb_slider.value * 100) + "%";
+cnb_slider.oninput = function() {
+  cnb_slider_value.innerHTML = Math.round(this.value * 100) + "%";
+}

@@ -3,7 +3,7 @@
 Plugin Name: Call Now Button
 Plugin URI: http://callnowbutton.com
 Description: Mobile visitors will see a call now button fixed at the bottom of your site 
-Version: 0.3.3
+Version: 0.3.4
 Author: Jerry Rietveld
 Author URI: http://www.jgrietveld.com
 License: GPL2
@@ -26,7 +26,7 @@ License: GPL2
 */
 ?>
 <?php
-define('CNB_VERSION','0.3.3');
+define('CNB_VERSION','0.3.4');
 define('CNB_BASENAME', plugin_basename( __FILE__ ) );
 define('CNB_BASEFOLDER', plugin_basename( dirname( __FILE__ ) ) );
 define('CNB_FILENAME', str_replace( CNB_BASEFOLDER.'/', '', CNB_BASENAME ) );
@@ -36,6 +36,7 @@ add_action('admin_init', 'cnb_options_init');
 $cnb_changelog = 
 array(
 	array(
+		'3.4' => 'Option to resize your button and change where it sits in the stack order (z-index).',
 		'3.3' => 'Some small improvements.',
 		'3.2' => 'Option to hide icon in text button, small bug fixes.',
 		'3.1' => 'You can now add text to your button and it\'s possible to switch between including and excluding specific pages.',
@@ -56,7 +57,9 @@ $cnb_options['hideIcon'] = isset($cnb_options['hideIcon']) ? $cnb_options['hideI
 
 $plugin_title = apply_filters( 'cnb_plugin_title',  'Call Now Button');
 
-add_action( 'admin_enqueue_scripts', 'cnb_enqueue_color_picker' ); // add the color picker
+if(isset($_GET['page']) && $_GET['page'] == 'call-now-button') {
+	add_action( 'admin_enqueue_scripts', 'cnb_enqueue_color_picker' ); // add the color picker
+}
 
 function register_cnb_page() {
 	global $plugin_title;
@@ -116,8 +119,8 @@ function call_now_settings_page() {
 		// Display notification that there's a caching plugin active
 		if(isset($_GET['settings-updated'])) {
 			$cnb_caching_check = cnb_check_for_caching();
-			if(is_array($cnb_caching_check)) {
-				echo '<div class="notice-error notice"><p><span class="dashicons dashicons-warning"></span> Your website is using a <strong><i>Caching Plugin</i></strong> ('.$cnb_caching_check[0].'). If you\'re not seeing your button or your changes, make sure you empty your cache first.</p></div>';
+			if($cnb_caching_check[0] == TRUE) {
+				echo '<div class="notice-error notice"><p><span class="dashicons dashicons-warning"></span> Your website is using a <strong><i>Caching Plugin</i></strong> ('.$cnb_caching_check[1].'). If you\'re not seeing your button or your changes, make sure you empty your cache first.</p></div>';
 			}
 		} 
 
@@ -231,6 +234,19 @@ function call_now_settings_page() {
 					
 				</td>
 			</tr>
+			<tr valign="top" class="zoom">
+				<th scope="row">Button size (<span id="cnb_slider_value"></span>):</th>
+				<td>
+					<label class="cnb_slider_value">Smaller&nbsp;&laquo;&nbsp;</label><input type="range" min="0.7" max="1.3" name="cnb[zoom]" value="<?php echo $cnb_options['zoom']; ?>" class="slider" id="cnb_slider" step="0.1"><label class="cnb_slider_value">&nbsp;&raquo;&nbsp;Bigger</label>				
+				</td>
+			</tr>
+			<tr valign="top" class="z-index">
+				<th scope="row">Order:</th>
+				<td>
+					<label class="cnb_slider_value">Backwards&nbsp;&laquo;&nbsp;</label><input type="range" min="1" max="10" name="cnb[z-index]" value="<?php echo $cnb_options['z-index']; ?>" class="slider2" id="cnb_slider2" step="1"><label class="cnb_slider_value">&nbsp;&raquo;&nbsp;Front</label>
+					<p class="description">The default (and recommended) value is all the way to the front so the button sits on top of everything else. In case you have a specific usecase where you want something else to sit in front of the Call Now Button (e.g. a chat window or a cookie notice) you can move this backwards one step at a time to adapt it to your situation. <span class="whatsThis">(<a href="http://callnowbutton.com/set-order/" target="_blank">Learn more...</a>)</span></p>
+				</td>
+			</tr>
 			<tr valign="top" class="classic">
 				<th scope="row">Back to old button design:</th>
 		    	<td>
@@ -249,9 +265,11 @@ function call_now_settings_page() {
   			<p class="cnb-url cnb-center"><a href="http://callnowbutton.com" target="_blank">callnowbutton.com</a></p>
 
 	        <hr>
+	        
 	  		<p class="cnb-center cnb-spacing">
 	  			<a href="http://callnowbutton.com/support/" target="_blank" title="Support">Support</a> &middot;
 	        	<a href="http://callnowbutton.com/feature-request/" target="_blank" title="Feature Requests">Suggestions</a> &middot; 
+	        	<a href="#donate" id="paypalLink">Donate</a> &middot; 
 	        	<a href="http://callnowbutton.com/praise/" target="_blank" title="Praise">Just say thanks :-)</a>
 	        </p>
 	        <!--// Display notification about the testing program -->
@@ -266,7 +284,7 @@ function call_now_settings_page() {
 	            <form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_top">
 	                <input type="hidden" name="cmd" value="_s-xclick">
 	                <input type="hidden" name="hosted_button_id" value="Q82GBVSERC9AW">
-	                <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
+	                <input id="paypal" type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
 	                <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
 	            </form>
 	        </div><!--.donate-->
@@ -298,13 +316,13 @@ if(get_option('cnb') && !is_admin()) {
 					$ButtonAppearance = "width:100px;right:0;border-bottom-left-radius:40px; border-top-left-radius:40px;";
 				}
 				
-				$credits .= "<style>#callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton {display:block; ".$ButtonAppearance." height:80px; position:fixed; bottom:-20px; border-top:2px solid ".changeColor($cnb_options['color'],'lighter')."; background:url(data:image/svg+xml;base64,".svg(changeColor($cnb_options['color'], 'darker') ).") center 2px no-repeat ".$cnb_options['color']."; text-decoration:none; box-shadow:0 0 5px #888; z-index:2147483647;background-size:58px 58px}".$ButtonExtra."}</style>\n";
+				$credits .= "<style>#callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton {display:block; ".$ButtonAppearance." height:80px; position:fixed; bottom:-20px; border-top:2px solid ".changeColor($cnb_options['color'],'lighter')."; background:url(data:image/svg+xml;base64,".svg(changeColor($cnb_options['color'], 'darker') ).") center 2px no-repeat ".$cnb_options['color']."; text-decoration:none; box-shadow:0 0 5px #888; z-index:".zindex($cnb_options['z-index']).";background-size:58px 58px}".$ButtonExtra."}</style>\n";
 
 			} else {
 			// NEWEST BUTTON DESIGN
 				$credits = "\n<!-- Call Now Button ".CNB_VERSION." by Jerry Rietveld (callnowbutton.com) -->\n";
 
-				$ButtonShape = "width:65px; height:65px; border-radius:50%; border-top:1px solid ".changeColor($cnb_options['color'], 'lighter')."; bottom:15px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);";
+				$ButtonShape = "width:65px; height:65px; border-radius:50%; border-top:1px solid ".changeColor($cnb_options['color'], 'lighter')."; bottom:15px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);transform: scale(" . $cnb_options['zoom'] . ");";
 
 				if($cnb_options['appearance'] == 'full' || $showTextButton) {
 					$ButtonAppearance = "width:100%;left:0;bottom:0;height:60px;border-top:1px solid ".changeColor($cnb_options['color'], 'lighter')."; border-bottom:1px solid ".changeColor($cnb_options['color'], 'darker').";";
@@ -312,7 +330,7 @@ if(get_option('cnb') && !is_admin()) {
 					if($showTextButton) {
 						$ButtonAppearance .= "text-shadow: 0 1px ".changeColor($cnb_options['color'], 'darker')."; text-align:center;color:#fff; font-weight:600; font-size:120%;  overflow: hidden;";
 						if(!isset($cnb_options['hideIcon'])) {
-							$ButtonAppearance .= 'padding-right:27px;';
+							$ButtonAppearance .= 'padding-right:20px;';
 						}
 					}
 				}			
@@ -327,7 +345,7 @@ if(get_option('cnb') && !is_admin()) {
 				}
 
 				$credits = $credits ."<style>";
-				$credits .= "#callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton {display:block; position:fixed; text-decoration:none; z-index:2147483647;";
+				$credits .= "#callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton {display:block; position:fixed; text-decoration:none; z-index:".zindex($cnb_options['z-index']).";";
 				$credits .= $ButtonAppearance;
 				if(!$showTextButton) {
 					$credits .= "background:url(data:image/svg+xml;base64,".svg(changeColor($cnb_options['color'], 'darker') ).") center/50px 50px no-repeat ".$cnb_options['color'].";";
@@ -367,7 +385,7 @@ if(get_option('cnb') && !is_admin()) {
 			} elseif(isset($cnb_options['hideIcon'])) {
 				$buttonText = $cnb_options['text'];
 			} else {
-				$buttonText = '<img src="data:image/svg+xml;base64,'.svg(changeColor($cnb_options['color'], 'darker')).'" width="55">'. $cnb_options['text'];
+				$buttonText = '<img src="data:image/svg+xml;base64,'.svg(changeColor($cnb_options['color'], 'darker')).'" width="40">'. $cnb_options['text'];
 			}
 
 			$callLink = '<a href="tel:'.$cnb_options['number'].'" id="callnowbutton" '.$tracking.'>'.$buttonText.'</a>';
@@ -402,6 +420,8 @@ function cnb_get_options() { // Grabbing existing settings and creating them if 
 							  'tracking' => 0,
 							  'show' => '',
 							  'limit' => 'include',
+							  'zoom' => '1',
+							  'z-index' => '10',
 							  'version' => CNB_VERSION
 							  );
 		add_option('cnb',$default_options);
@@ -445,6 +465,8 @@ function cnb_update_options() {
 							  'tracking' => $cnb_options['tracking'],
 							  'show' => $cnb_options['show'],
 							  'limit' => $cnb_options['limit'],
+							  'zoom' => '1',
+							  'z-index' => '10',
 							  'version' => CNB_VERSION
 							  );
 		if(array_key_exists('classic', $cnb_options) && $cnb_options['classic'] == 1 ) {
@@ -481,6 +503,21 @@ function buttonActive() {
 	if(isset($cnb_options['active'])) { $output = true; } else { $output = false; }
 	return $output;
 }
+function zindex($value) {
+	$zindex = array(
+		10 => 2147483647,
+		9 => 214748365,
+		8 => 21474836,
+		7 => 2147484,
+		6 => 214748,
+		5 => 21475,
+		4 => 2147,
+		3 => 215,
+		2 => 21,
+		1 => 2
+	);
+	return $zindex[$value];
+}
 
 function cnb_check_for_caching() {
 	$caching_plugins = array(
@@ -497,13 +534,16 @@ function cnb_check_for_caching() {
 		'wp-fastest-cache/wpFastestCache.php',
 		'wp-super-cache/wp-cache.php'
 	);
+	$active = FALSE; //Default is false
+	$name = 'none'; // Default name is none
 	foreach ($caching_plugins as $plugin) {
 		if ( is_plugin_active( $plugin ) ) {
-			$output = TRUE;
-			$output = array(explode('/', $plugin)[0], TRUE);
+			$active = TRUE;
+			$name = explode('/', $plugin);
+			$name = $name[0];
 			break;
 		}
 	}
-	return isset($output) ? $output : FALSE;
+	return array($active,$name);
 }
 ?>
