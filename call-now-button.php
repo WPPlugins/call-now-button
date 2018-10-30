@@ -3,7 +3,7 @@
 Plugin Name: Call Now Button
 Plugin URI: http://callnowbutton.com
 Description: Mobile visitors will see a call now button fixed at the bottom of your site 
-Version: 0.3.4
+Version: 0.3.5
 Author: Jerry Rietveld
 Author URI: http://www.jgrietveld.com
 License: GPL2
@@ -26,7 +26,7 @@ License: GPL2
 */
 ?>
 <?php
-define('CNB_VERSION','0.3.4');
+define('CNB_VERSION','0.3.5');
 define('CNB_BASENAME', plugin_basename( __FILE__ ) );
 define('CNB_BASEFOLDER', plugin_basename( dirname( __FILE__ ) ) );
 define('CNB_FILENAME', str_replace( CNB_BASEFOLDER.'/', '', CNB_BASENAME ) );
@@ -36,6 +36,7 @@ add_action('admin_init', 'cnb_options_init');
 $cnb_changelog = 
 array(
 	array(
+		'3.5' => 'Small JS fix',
 		'3.4' => 'Option to resize your button and change where it sits in the stack order (z-index).',
 		'3.3' => 'Some small improvements.',
 		'3.2' => 'Option to hide icon in text button, small bug fixes.',
@@ -57,7 +58,7 @@ $cnb_options['hideIcon'] = isset($cnb_options['hideIcon']) ? $cnb_options['hideI
 
 $plugin_title = apply_filters( 'cnb_plugin_title',  'Call Now Button');
 
-if(isset($_GET['page']) && $_GET['page'] == 'call-now-button') {
+if(isset($_GET['page']) && strpos($_GET['page'], 'call-now-button') !== false) {
 	add_action( 'admin_enqueue_scripts', 'cnb_enqueue_color_picker' ); // add the color picker
 }
 

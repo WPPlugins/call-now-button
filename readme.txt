@@ -4,7 +4,7 @@ Donate link: http://callnowbutton.com/donate/
 Tags: call, contact, customers, sell, sales, leads, convert, conversions, call now button
 Requires at least: 2.7
 Tested up to: 5.0
-Stable tag: 0.3.4
+Stable tag: 0.3.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,9 @@ Yes, this is coming soon. We're currently looking for testers so if you want to 
 
 
 == Changelog ==
+
+= 0.3.5  =
+* Small JS fix
 
 = 0.3.4  =
 * Bug fix for function causing 500 error on some versions of PHP
