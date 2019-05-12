@@ -3,8 +3,8 @@ Contributors: jgrietveld
 Donate link: http://callnowbutton.com/donate/
 Tags: call, contact, customers, sell, sales, leads, convert, conversions, call now button
 Requires at least: 2.7
-Tested up to: 5.0
-Stable tag: 0.3.5
+Tested up to: 5.2
+Stable tag: 0.3.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,10 @@ Yes, this is coming soon. We're currently looking for testers so if you want to 
 
 
 == Changelog ==
+
+= 0.3.6  =
+* Validation fixes
+* Zoom controls icon size in Full Width buttons
 
 = 0.3.5  =
 * Small JS fix

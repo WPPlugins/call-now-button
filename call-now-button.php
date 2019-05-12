@@ -3,7 +3,7 @@
 Plugin Name: Call Now Button
 Plugin URI: http://callnowbutton.com
 Description: Mobile visitors will see a call now button fixed at the bottom of your site 
-Version: 0.3.5
+Version: 0.3.6
 Author: Jerry Rietveld
 Author URI: http://www.jgrietveld.com
 License: GPL2
@@ -26,7 +26,7 @@ License: GPL2
 */
 ?>
 <?php
-define('CNB_VERSION','0.3.5');
+define('CNB_VERSION','0.3.6');
 define('CNB_BASENAME', plugin_basename( __FILE__ ) );
 define('CNB_BASEFOLDER', plugin_basename( dirname( __FILE__ ) ) );
 define('CNB_FILENAME', str_replace( CNB_BASEFOLDER.'/', '', CNB_BASENAME ) );
@@ -36,6 +36,7 @@ add_action('admin_init', 'cnb_options_init');
 $cnb_changelog = 
 array(
 	array(
+		'3.6' => 'Small validation fixes and zoom now controls icon size in full width buttons.',
 		'3.5' => 'Small JS fix',
 		'3.4' => 'Option to resize your button and change where it sits in the stack order (z-index).',
 		'3.3' => 'Some small improvements.',
@@ -317,7 +318,7 @@ if(get_option('cnb') && !is_admin()) {
 					$ButtonAppearance = "width:100px;right:0;border-bottom-left-radius:40px; border-top-left-radius:40px;";
 				}
 				
-				$credits .= "<style>#callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton {display:block; ".$ButtonAppearance." height:80px; position:fixed; bottom:-20px; border-top:2px solid ".changeColor($cnb_options['color'],'lighter')."; background:url(data:image/svg+xml;base64,".svg(changeColor($cnb_options['color'], 'darker') ).") center 2px no-repeat ".$cnb_options['color']."; text-decoration:none; box-shadow:0 0 5px #888; z-index:".zindex($cnb_options['z-index']).";background-size:58px 58px}".$ButtonExtra."}</style>\n";
+				$credits .= "<style>#callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton .NoButtonText{display:none;}#callnowbutton {display:block; ".$ButtonAppearance." height:80px; position:fixed; bottom:-20px; border-top:2px solid ".changeColor($cnb_options['color'],'lighter')."; background:url(data:image/svg+xml;base64,".svg(changeColor($cnb_options['color'], 'darker') ).") center 2px no-repeat ".$cnb_options['color']."; text-decoration:none; box-shadow:0 0 5px #888; z-index:".zindex($cnb_options['z-index']).";background-size:58px 58px}".$ButtonExtra."}</style>\n";
 
 			} else {
 			// NEWEST BUTTON DESIGN
@@ -327,7 +328,7 @@ if(get_option('cnb') && !is_admin()) {
 
 				if($cnb_options['appearance'] == 'full' || $showTextButton) {
 					$ButtonAppearance = "width:100%;left:0;bottom:0;height:60px;border-top:1px solid ".changeColor($cnb_options['color'], 'lighter')."; border-bottom:1px solid ".changeColor($cnb_options['color'], 'darker').";";
-					$ButtonExtra = "body {padding-bottom:60px;}";
+					$ButtonExtra = "body {padding-bottom:60px;}#callnowbutton img {transform: scale(" . $cnb_options['zoom'] . ");}";
 					if($showTextButton) {
 						$ButtonAppearance .= "text-shadow: 0 1px ".changeColor($cnb_options['color'], 'darker')."; text-align:center;color:#fff; font-weight:600; font-size:120%;  overflow: hidden;";
 						if(!isset($cnb_options['hideIcon'])) {
@@ -353,7 +354,7 @@ if(get_option('cnb') && !is_admin()) {
 				} else {
 					$credits .= "background:".$cnb_options['color'].";display: flex; justify-content: center; align-items: center;";
 				}
-				$credits .= "}" . $ButtonExtra . "}";
+				$credits .= "}" . $ButtonExtra . "}#callnowbutton .NoButtonText{display:none;}";
 				$credits .= "</style>\n";
 			}
 			echo $credits;
@@ -382,11 +383,11 @@ if(get_option('cnb') && !is_admin()) {
 			}
 
 			if($cnb_options['text'] == '') {
-				$buttonText = '';
+				$buttonText = '<span class="NoButtonText">Call Now Button</span>';
 			} elseif(isset($cnb_options['hideIcon'])) {
 				$buttonText = $cnb_options['text'];
 			} else {
-				$buttonText = '<img src="data:image/svg+xml;base64,'.svg(changeColor($cnb_options['color'], 'darker')).'" width="40">'. $cnb_options['text'];
+				$buttonText = '<img alt="Call Now Button" src="data:image/svg+xml;base64,'.svg(changeColor($cnb_options['color'], 'darker')).'" width="40">'. $cnb_options['text'];
 			}
 
 			$callLink = '<a href="tel:'.$cnb_options['number'].'" id="callnowbutton" '.$tracking.'>'.$buttonText.'</a>';
@@ -504,6 +505,7 @@ function buttonActive() {
 	if(isset($cnb_options['active'])) { $output = true; } else { $output = false; }
 	return $output;
 }
+
 function zindex($value) {
 	$zindex = array(
 		10 => 2147483647,
