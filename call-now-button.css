@@ -9,6 +9,15 @@
 label.small-italic {
     font-size: 12px;
 }
+
+table.form-table {
+	display:none;
+}
+
+table.form-table.nav-tab-active {
+	display: initial;
+}
+
 .cnb-url a {
 	text-decoration: none;
 	font-weight: 200;
@@ -24,19 +33,18 @@ label.small-italic {
 .cnb-container input[type="radio"] + label {
     font-weight: 300;
 }
-.cnb-container input[type="radio"]:checked + label {
+.cnb-container input[type="radio"]:checked + label,
+.cnb-container input[type="checkbox"]:checked + label {
     font-weight: bold;
 }
 .radio-item {
     margin: 10px 0;
 }
-p.submit,
-#cnb_settings {
-	display: inline-block;
+.cnb-extra-placement {
+	display: none;
 }
-#cnb_settings {
-    margin-left: 25px;
-    cursor: pointer;
+.cnb-extra-placement.cnb-extra-active {
+	display: block;
 }
 .check-settings,
 .cnb-switch-back {
@@ -47,12 +55,18 @@ p.submit,
 .red-background {
 	background-color: #ffdbdb !important;
 }
-#cnb_slider_value {
+#cnb_slider_value,
+#cnb_order_value {
 	font-weight: normal;
 }
 input[type='range'] {
     position: relative;
     top: 8px;
+}
+@-moz-document url-prefix() {
+	input[type='range'] {
+	    top: 12px;
+	}
 }
 .cnb_slider_value {
 	font-weight: normal;
@@ -62,4 +76,7 @@ input[type='range'] {
 	.radio-item {
 	    margin: 5px 0;
 	}
+}
+.nounderscore {
+	text-decoration: none;
 }
