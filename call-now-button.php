@@ -3,7 +3,7 @@
 Plugin Name: Call Now Button
 Plugin URI: https://callnowbutton.com
 Description: Mobile visitors will see a <strong>Call Now Button</strong> on your website. Easy to use but flexible to meet more demanding requirements. Change placement and color, hide on specific pages, track how many people click them or conversions of your Google Ads campaigns. It's all optional but possible.
-Version: 0.4.0
+Version: 0.4.1
 Author: Jerry Rietveld
 Author URI: http://www.jgrietveld.com
 License: GPL2
@@ -26,7 +26,7 @@ License: GPL2
 */
 ?>
 <?php
-define('CNB_VERSION','0.4.0');
+define('CNB_VERSION','0.4.1');
 define('CNB_BASENAME', plugin_basename( __FILE__ ) );
 define('CNB_BASEFOLDER', plugin_basename( dirname( __FILE__ ) ) );
 define('CNB_FILENAME', str_replace( CNB_BASEFOLDER.'/', '', CNB_BASENAME ) );
@@ -372,7 +372,7 @@ if( isset( $_GET[ 'tab' ] ) ) {
 	  		<p class="cnb-center cnb-spacing">
 	  			<a href="<?php echo CNB_SUPPORT; cnb_utm_params("footer-links", "support"); ?>" target="_blank" title="Support">Support</a> &middot;
 	        	<a href="<?php echo CNB_WEBSITE; ?>feature-request/<?php cnb_utm_params("footer-links", "suggestions"); ?>" target="_blank" title="Feature Requests">Suggestions</a> &middot; 
-	        	<a href="#donate" id="paypalLink">Donate</a> &middot; 
+	        	<a href="https://www.paypal.com/paypalme/jgrietveld">Donate</a> &middot; 
 	        	<a href="<?php echo CNB_WEBSITE; ?>praise/<?php cnb_utm_params("footer-links", "thanks"); ?>" target="_blank" title="Praise">Just say thanks :-)</a>
 	        </p>
 	        <!--// Display notification about the testing program -->
@@ -383,12 +383,7 @@ if( isset( $_GET[ 'tab' ] ) ) {
 			</div>
 			
 	        <div class="donate cnb-center">
-	            <form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_top">
-	                <input type="hidden" name="cmd" value="_s-xclick">
-	                <input type="hidden" name="hosted_button_id" value="Q82GBVSERC9AW">
-	                <input id="paypal" type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
-	                <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
-	            </form>
+	            <a href="https://www.paypal.com/paypalme/jgrietveld"><img src="https://callnowbutton.com/wp-content/uploads/2020/10/btn_donateCC_LG.gif"></a>
 	        </div><!--.donate-->
 	    </div>
     </div>

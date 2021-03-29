@@ -3,8 +3,8 @@ Contributors: jgrietveld
 Donate link: http://callnowbutton.com/donate/
 Tags: call button, click to call, convert, call now button, contact button
 Requires at least: 2.7
-Tested up to: 5.4
-Stable tag: 0.4.0
+Tested up to: 5.7
+Stable tag: 0.4.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 

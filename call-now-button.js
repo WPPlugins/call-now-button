@@ -3,12 +3,6 @@ jQuery(document).ready(function($){
     $('.cnb-color-field').wpColorPicker();
     $('.cnb-iconcolor-field').wpColorPicker();
 
-    // Add textlink for PayPal donate button
-	$("a#paypalLink").click(function(e){
-		e.preventDefault();
-		$("#paypal").click();
-	});
-
 	// Reveal additional button placements when clicking "more"
 	$("#cnb-more-placements").click(function(e){
 		e.preventDefault();
