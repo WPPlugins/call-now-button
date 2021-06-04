@@ -4,7 +4,7 @@ Donate link: http://callnowbutton.com/donate/
 Tags: call button, click to call, convert, call now button, contact button
 Requires at least: 2.7
 Tested up to: 5.7
-Stable tag: 0.4.2
+Stable tag: 0.4.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,9 @@ This is coming very soon. We're currently looking for testers so if you want to 
 
 
 == Changelog ==
+
+= 0.4.3  =
+* Critical fix
 
 = 0.4.2  =
 * Button styling adjustments
