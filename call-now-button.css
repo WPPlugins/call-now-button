@@ -80,3 +80,16 @@ input[type='range'] {
 .nounderscore {
 	text-decoration: none;
 }
+
+a#cnb_donate {
+    display: inline-block;
+    padding: 5px 10px;
+    text-decoration: none;
+    background: #ffc439;
+    border-radius: 15px;
+    color: #000;
+    font-weight: bold;
+    border-style: outset none;
+    border-color: #ffdc8a;
+    border-width: 1px;
+}

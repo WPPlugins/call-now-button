@@ -3,13 +3,13 @@
 Plugin Name: Call Now Button
 Plugin URI: https://callnowbutton.com
 Description: Mobile visitors will see a <strong>Call Now Button</strong> on your website. Easy to use but flexible to meet more demanding requirements. Change placement and color, hide on specific pages, track how many people click them or conversions of your Google Ads campaigns. It's all optional but possible.
-Version: 0.4.1
+Version: 0.4.2
 Author: Jerry Rietveld
-Author URI: http://www.jgrietveld.com
+Author URI: http://www.callnowbutton.com
 License: GPL2
 */
 
-/*  Copyright 2013-2017  Jerry Rietveld  (email : jerry@jgrietveld.com)
+/*  Copyright 2013-2021  Jerry Rietveld  (email : jerry@callnowbutton.com)
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License, version 2, as 
@@ -26,7 +26,7 @@ License: GPL2
 */
 ?>
 <?php
-define('CNB_VERSION','0.4.1');
+define('CNB_VERSION','0.4.2');
 define('CNB_BASENAME', plugin_basename( __FILE__ ) );
 define('CNB_BASEFOLDER', plugin_basename( dirname( __FILE__ ) ) );
 define('CNB_FILENAME', str_replace( CNB_BASEFOLDER.'/', '', CNB_BASENAME ) );
@@ -38,6 +38,7 @@ add_action('admin_init', 'cnb_options_init');
 $cnb_changelog = 
 array(
 	array(
+		'4.2' => 'Button styling adjustments, security improvements',
 		'4.0' => 'Text bubbles for standard buttons, set the icon color, Google Ads conversion tracking, tabbed admin interface, 6 additional button locations, small button design changes, added support articles for (nearly) all settings, control visibility on front page, plus a bunch of smaller fixes. Enjoy!',
 		'3.6' => 'Small validation fixes and zoom now controls icon size in full width buttons.',
 		'3.5' => 'Small JS fix',
@@ -147,7 +148,17 @@ function cnb_admin_settings_page() {
 
 
 if( isset( $_GET[ 'tab' ] ) ) {
-    $active_tab = $_GET[ 'tab' ];
+	$cnb_admin_tabs = array (
+		"basic_options",
+		"extra_options",
+		"advanced_options"
+	);
+    $get_tab = sanitize_key($_GET[ 'tab' ]);
+    if(in_array($get_tab, $cnb_admin_tabs)) {
+    	$active_tab = $get_tab;
+    } else {
+    	$active_tab = "basic_options";
+    }
 } else {
 	$active_tab = "basic_options";
 } // end if
@@ -383,7 +394,7 @@ if( isset( $_GET[ 'tab' ] ) ) {
 			</div>
 			
 	        <div class="donate cnb-center">
-	            <a href="https://www.paypal.com/paypalme/jgrietveld"><img src="https://callnowbutton.com/wp-content/uploads/2020/10/btn_donateCC_LG.gif"></a>
+	            <a id="cnb_donate" title="Thank you!!" href="https://www.paypal.com/paypalme/jgrietveld">Donate</a>
 	        </div><!--.donate-->
 	    </div>
     </div>
@@ -421,15 +432,15 @@ if(get_option('cnb') && !is_admin()) {
 			} else {
 
 			// NEW BUTTON DESIGN
-				$cnb_button_shape = "width:65px; height:65px; border-radius:50%; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);transform: scale(" . $cnb_options['zoom'] . ");";
+				$cnb_button_shape = "width:55px; height:55px; border-radius:50%; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);transform: scale(" . $cnb_options['zoom'] . ");";
 				$cnb_button_positions = array(
-					'middle' 	=> 'bottom:15px; left:50%; margin-left:-33px;',
+					'middle' 	=> 'bottom:15px; left:50%; margin-left:-28px;',
 					'left' 		=> 'bottom:15px; left:20px;',
 					'right' 	=> 'bottom:15px; right:20px;',
-					'mleft' 	=> 'top:50%; margin-top:-33px; left:20px;',
-					'mright' 	=> 'top:50%; margin-top:-33px; right:20px;',
+					'mleft' 	=> 'top:50%; margin-top:-28px; left:20px;',
+					'mright' 	=> 'top:50%; margin-top:-28px; right:20px;',
 					'tleft' 	=> 'top:15px; left:20px;',
-					'tmiddle' 	=> 'top:15px; left:50%; margin-left:-33px;',
+					'tmiddle' 	=> 'top:15px; left:50%; margin-left:-28px;',
 					'tright' 	=> 'top:15px; right:20px;',
 				);
 
@@ -455,20 +466,27 @@ if(get_option('cnb') && !is_admin()) {
 					$circularButtonTextCSS = "#callnowbutton span{display: none;";
 				} elseif($cnb_has_text && !$cnb_is_full_width){
 					$circularButtonTextCSS = "#callnowbutton span{
+						-moz-osx-font-smoothing: grayscale;
+						-webkit-user-select: none;
+						-ms-user-select: none;
+						user-select: none;
 						display: block;
 						width: auto;
-						background: rgba(243, 243, 243, 0.96);
-						border-top:1px solid rgba(243, 243, 243, 1);
-						position: absolute;"
-						.$cnb_label_side.": 74px;
-						border-radius: 5px;
-						padding: 2px 15px;
-						font-size: 15px;
-						color: #505050;
-						top: 20px;
-						box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+						background-color: rgba(70,70,70,.9);
+						position: absolute;
+						".$cnb_label_side.": 68px;
+						border-radius: 2px;
+						font-family: Helvetica,Arial,sans-serif;
+						padding: 6px 8px;
+						font-size: 13px;
+						font-weight:700;
+						color: #ececec;
+						top: 15px;
+						box-shadow: 0 1px 2px rgba(0,0,0,.15);
 						word-break: keep-all;
-						line-height: 1;	
+						line-height: 1em;
+						text-overflow: ellipsis;
+    					vertical-align: middle;
 					}";
 				} elseif(!$cnb_is_full_width) {
 					$circularButtonTextCSS = "#callnowbutton span{display:none;}";
@@ -476,19 +494,18 @@ if(get_option('cnb') && !is_admin()) {
 					$circularButtonTextCSS = "";
 				}
 
-				$cnb_button_css = $cnb_button_css ."<style>";
 				$cnb_button_css .= "#callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton {display:block; position:fixed; text-decoration:none; z-index:".zindex($cnb_options['z-index']).";";
 				$cnb_button_css .= $cnb_button_appearance;
 				if($cnb_is_full_width) {
 					$cnb_button_css .= "background:".$cnb_options['color'].";display: flex; justify-content: center; align-items: center;text-shadow: 0 1px 0px rgba(0, 0, 0, 0.18);";
 				} else {
-					$cnb_button_css .= "background:url(data:image/svg+xml;base64,".svg(changeColor($cnb_options['color'], 'darker'),$cnb_options['iconcolor'] ).") center/45px 45px no-repeat ".$cnb_options['color'].";";
+					$cnb_button_css .= "background:url(data:image/svg+xml;base64,".svg(changeColor($cnb_options['color'], 'darker'),$cnb_options['iconcolor'] ).") center/35px 35px no-repeat ".$cnb_options['color'].";";
 				}
 				$cnb_button_css .= "}" . $ButtonExtra . "}" . $circularButtonTextCSS;
-				$cnb_button_css .= "</style>\n";
+				
 				
 			}
-			echo $cnb_button_css;
+			echo "<style>" . esc_html($cnb_button_css) . "</style>\n";
 		}
 		add_action('wp_head', 'cnb_head');
 		
@@ -526,38 +543,52 @@ if(get_option('cnb') && !is_admin()) {
 				$cnb_conversion_code = "";
 			}
 
-			$cnb_onclick_events = $cnb_click_tracking || $cnb_conversion_tracking ? 'onclick="' . $cnb_tracking_code . $cnb_conversion_code . '"' : "";
+			$cnb_onclick_events = $cnb_click_tracking || $cnb_conversion_tracking ? $cnb_tracking_code . $cnb_conversion_code : "";
 
+			$cnb_button_text = str_replace(" ", "&nbsp;", $cnb_options['text']);
 			if(!$cnb_has_text && !$cnb_is_full_width) {
-				$cnb_button_text = '<span>Call Now Button</span>';
+				$cnb_button_text = 'Call Now Button';
+				$cnb_button_content = 10; // text only
 			} elseif(!$cnb_has_text && $cnb_is_full_width) {
-				$cnb_button_text = '<img alt="Call Now Button" src="data:image/svg+xml;base64,'.svg(changeColor($cnb_options['color'], 'darker'),$cnb_options['iconcolor']).'" width="40">';
+				$cnb_button_text = '';
+				$cnb_button_content = 20; // image only
 			} elseif($cnb_hide_icon && $cnb_is_full_width) {
-				$cnb_button_text = '<span style="color:'.$cnb_options['iconcolor'].'">'. $cnb_options['text'] . '</span>';
+				$cnb_button_content = 11; // text only with flexible color
 			} elseif($cnb_is_full_width) {
-				$cnb_button_text = '<img alt="Call Now Button" src="data:image/svg+xml;base64,'.svg(changeColor($cnb_options['color'], 'darker'),$cnb_options['iconcolor']).'" width="40"><span style="color:'.$cnb_options['iconcolor'].'">'. $cnb_options['text'] . '</span>';
-			} else {
-				$cnb_button_text = '<span>'.str_replace(" ", "&nbsp;", $cnb_options['text']).'</span>';
+				$cnb_button_content = 31; // text and image both flexible colors
+			} else {				
+				$cnb_button_content = 10; // text only
 			}
 
-			$cnb_call_link = '<a href="tel:'.$cnb_options['number'].'" id="callnowbutton" '.$cnb_onclick_events.'>'.$cnb_button_text.'</a>';
+			function cnb_button_output($number, $onclick, $text, $content, $color, $icon) {
+				if($content == 10){
+					return '<a href="tel:'.esc_attr($number).'" id="callnowbutton" onclick="'.$onclick.'""><span>'.esc_html($text).'</span></a>';
+				} elseif($content == 11) {
+					return '<a href="tel:'.esc_attr($number).'" id="callnowbutton" onclick="'.$onclick.'""><span style="color:'.$icon.'">'.esc_html($text).'</span></a>';
+				} elseif($content == 20) {
+					return '<a href="tel:'.esc_attr($number).'" id="callnowbutton" onclick="'.$onclick.'""><img alt="Call Now Button" src="data:image/svg+xml;base64,'.svg(changeColor($color, 'darker'), $icon).'" width="40"></a>';
+				} elseif($content == 31) {
+					return '<a href="tel:'.esc_attr($number).'" id="callnowbutton" onclick="'.$onclick.'""><img alt="Call Now Button" src="data:image/svg+xml;base64,'.svg(changeColor($color, 'darker'), $icon).'" width="40"><span style="color:'.$icon.'">'.esc_html($text).'</span></a>';
+				} 
+				
+			}
 			
 			if(is_front_page()) {
 				if(!$cnb_hide_frontpage) {
-					echo $cnb_call_link;
+					echo cnb_button_output($cnb_options['number'],$cnb_onclick_events,$cnb_button_text,$cnb_button_content,$cnb_options['color'],$cnb_options['iconcolor']);
 				}
 			} elseif($cnb_show_limited) {
 				if($cnb_show_included) {
 					if(is_single($cnb_show_ids) || is_page($cnb_show_ids)) {
-						echo $cnb_call_link;
+						echo cnb_button_output($cnb_options['number'],$cnb_onclick_events,$cnb_button_text,$cnb_button_content,$cnb_options['color'],$cnb_options['iconcolor']);
 					}
 				} else {
 					if(!is_single($cnb_show_ids) && !is_page($cnb_show_ids)) {
-						echo $cnb_call_link;
+						echo cnb_button_output($cnb_options['number'],$cnb_onclick_events,$cnb_button_text,$cnb_button_content,$cnb_options['color'],$cnb_options['iconcolor']);
 					}					
 				}
 			} else {
-				echo $cnb_call_link;
+				echo cnb_button_output($cnb_options['number'],$cnb_onclick_events,$cnb_button_text,$cnb_button_content,$cnb_options['color'],$cnb_options['iconcolor']);
 			}
 		}
 		add_action('wp_footer', 'cnb_footer');
