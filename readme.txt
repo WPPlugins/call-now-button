@@ -1,10 +1,11 @@
-=== Plugin Name ===
-Contributors: jgrietveld
-Donate link: http://callnowbutton.com/donate/
+=== Call Now Button ===
+Contributors: jgrietveld, jasperroel
+Donate link: https://callnowbutton.com/donate/
 Tags: call button, click to call, convert, call now button, contact button
-Requires at least: 2.7
-Tested up to: 5.7
-Stable tag: 0.4.3
+Requires at least: 3.9
+Requires PHP: 5.4
+Tested up to: 5.8
+Stable tag: 0.4.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,22 +15,21 @@ A very simple yet very effective and flexible plugin that adds a Call Now Button
 
 ###What does the plugin do?
 
-This plugin places a Call Now Button (click-to-call button) to the bottom of the screen which is only visible for your mobile visitors. Because your mobile visitors already have a phone in their hands this plugin will allow them to call you with one simple touch of the button. 
+This plugin places a Call Now Button (click-to-call button) to the bottom of the screen which is **only visible for your mobile visitors**. Because your mobile visitors already have a phone in their hands this plugin will allow them to call you with one simple touch of the button. 
 No more navigating to the contact page and no more complicated copy/pasting or memorizing the phone number! 
 
 ###Could not be easier!
 The settings are very easy: enable and enter your phone number. That's it!
 
-If you want to add some text to your button, that's possible. Entering text is fully optional - leaving it empty will show a nice circular phone button to your visitors (have a look at the screenshots).
+If you want to add some text to your button, that's possible. Entering text is fully optional - leaving it empty will show a nice circular phone button to your visitors (take a look at the screenshots).
 
-####Need more control? 
-Under the **Presentation tab** you can change the color of the button, move it to a differet location on the screen and limit the pages on which the button should be visible.
+###Need more control? 
+Under the **Presentation tab** you can change the color of the button, move it to a different location on the screen and limit the pages on which the button should be visible.
 
-Under the **Advanced tab** you'll find a bunch of settings that allow you to enable click tracking in Google Analytics, fire a conversion tag so a call is registered as a conversion in Google Ads, adjust the size of the button or move the button further backwards in case you want something else to sit on top of it (e.g. your privacy notice).
-
+Under the **Settings menu** you'll find a bunch of features that allow you to enable click tracking in Google Analytics, fire a conversion tag so a call is registered as a conversion in Google Ads, adjust the size of the button or move the button further backwards in case you want something else to sit on top of it (e.g. your privacy notice).
 
 ### For mobile optimized (responsive) themes
-The button is super light and fully build in CSS. The only requirement is that your website's theme is responsive, meaning it adapts to the size of the screen. 
+The button is super light and fully build in CSS. The **only requirement is that your website's theme is responsive**, meaning it adapts to the size of the screen. 
 
 
 == Installation ==
@@ -82,7 +82,7 @@ Another option could be that you have set the Call Now Button to only appear on 
 
 = Do I have to add a country code to my phone number? =
 
-You don't have to but I recommend that you do to increase your options internationally.
+You don't have to, but I recommend that you do to increase your options internationally.
 
 = Do I start the number with + or 00? =
 
@@ -98,7 +98,7 @@ Yes, you can enter the IDs of posts and pages you wish to include or exclude.
 
 = I need way more flexibility! Isn't there a PRO version that I can use? =
 
-This is coming very soon. We're currently looking for testers so if you want to give it a try already, please sign up at [callnowbutton.com](https://callnowbutton.com/).
+This is coming before the end of this year. We're currently looking for testers so if you want to give it a try already, please sign up at [callnowbutton.com](https://callnowbutton.com/).
 
 
 == Screenshots ==
@@ -110,13 +110,15 @@ This is coming very soon. We're currently looking for testers so if you want to 
 
 
 == Changelog ==
+= 0.4.4  =
+* UI improvements
 
 = 0.4.3  =
 * Critical fix
 
 = 0.4.2  =
 * Button styling adjustments
-* Security improvements (input sanitisation, output escaping)
+* Security improvements (input sanitization, output escaping)
 
 = 0.4.0  =
 * Tabbed admin interface
