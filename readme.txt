@@ -5,7 +5,7 @@ Tags: call button, click to call, convert, call now button, contact button
 Requires at least: 3.9
 Requires PHP: 5.4
 Tested up to: 5.8
-Stable tag: 0.4.5
+Stable tag: 0.4.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,9 @@ This is coming before the end of this year. We're currently looking for testers 
 
 
 == Changelog ==
+= 0.4.6  =
+* Fixed an upgrade regression (caused by the previous bugfix) which forced the position to become a boolean in certain scenarios
+
 = 0.4.5  =
 * Fixed an upgrade regression which forced the position to be FULL in certain scenarios
 * Removed HTML element that could overlay the label for certain buttons
