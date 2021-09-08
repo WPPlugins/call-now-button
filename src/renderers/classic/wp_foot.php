@@ -58,8 +58,6 @@ function cnb_footer() {
     } else {
         $cnb_button_text = '<span>' . str_replace(' ', '&nbsp;', esc_html($cnb_options['text'])) . '</span>';
     }
-    $cnb_button_text .= '<span class="cnb-number cnb-hidden">'.esc_html($cnb_options['number']).'</span>';
-
 
     $cnb_call_link = '<a href="tel:' . esc_attr($cnb_options['number']) . '" id="callnowbutton" ' . $cnb_onclick_events . '>' . $cnb_button_text . '</a>';
 

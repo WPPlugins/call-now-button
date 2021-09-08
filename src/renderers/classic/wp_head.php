@@ -15,7 +15,7 @@ function cnb_head() {
         $cnb_button_appearance = "width:100px;right:0;border-bottom-left-radius:40px; border-top-left-radius:40px;";
     }
 
-    $cnb_button_css .= "<style>.cnb-hidden { display:none;} #callnowbutton, #callnowbutton span {display:none;} @media screen and (max-width:650px){#callnowbutton .NoButtonText{display:none;}#callnowbutton {display:block; " .
+    $cnb_button_css .= "<style>#callnowbutton, #callnowbutton span {display:none;} @media screen and (max-width:650px){#callnowbutton .NoButtonText{display:none;}#callnowbutton {display:block; " .
                        $cnb_button_appearance .
                        " height:80px; position:fixed; bottom:-20px; border-top:2px solid " .
                        changeColor(esc_html($cnb_options['color']), 'lighter') .

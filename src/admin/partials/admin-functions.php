@@ -10,6 +10,10 @@ function cnb_is_active_tab($tab_name) {
 
 function cnb_get_changelog() {
     return array(
+        '0.4.5' => array(
+            'Fixed an upgrade regression which forced the position to be FULL in certain scenarios',
+            'Removed HTML element that could overlay the label for certain buttons'
+        ),
         '0.4.4' => 'Small UI improvements',
         '0.4.3' => 'Critical fix',
         '0.4.2' => 'Button styling adjustments, security improvements',

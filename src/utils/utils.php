@@ -79,11 +79,7 @@ function cnb_update_options() {
         $cnb_options['text'] = isset($cnb_options['text']) ? $cnb_options['text'] : $cnb_defaults['text'];
         $cnb_options['color'] = !empty($cnb_options['color']) ? $cnb_options['color'] : $cnb_defaults['color'];
         $cnb_options['iconcolor'] = isset($cnb_options['iconcolor']) ? $cnb_options['iconcolor'] : $cnb_defaults['iconcolor'];
-        $cnb_options['appearance'] = $cnb_options['text'] != ''
-            ? 'full'
-            : (!empty($cnb_options['appearance'])
-                ? $cnb_options['appearance']
-                : $cnb_defaults['appearance']);
+        $cnb_options['appearance'] = !empty($cnb_options['appearance'] ? $cnb_options['appearance']: $cnb_defaults['appearance']);
         $cnb_options['hideIcon'] = isset($cnb_options['hideIcon'])
             ? $cnb_options['hideIcon'] == 1 ? 1 : 0
             : $cnb_defaults['hideIcon'];

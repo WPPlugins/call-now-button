@@ -48,7 +48,7 @@ function cnb_head() {
     }
 
     $cnb_button_css = $cnb_button_css . "<style>";
-    $cnb_button_css .= ".cnb-hidden { display:none;} #callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton {display:block; position:fixed; text-decoration:none; z-index:" . zindex($cnb_options['z-index']) . ";";
+    $cnb_button_css .= "#callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton {display:block; position:fixed; text-decoration:none; z-index:" . zindex($cnb_options['z-index']) . ";";
     $cnb_button_css .= $cnb_button_appearance;
     if ($cnb_is_full_width) {
         $cnb_button_css .= "background:" . esc_html($cnb_options['color']) . ";display: flex; justify-content: center; align-items: center;text-shadow: 0 1px 0px rgba(0, 0, 0, 0.18);";
