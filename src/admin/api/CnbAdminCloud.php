@@ -340,6 +340,18 @@ class CnbAdminCloud {
      * @return string HTML code with additional information (Content has been escaped already)
      */
     public static function cnb_admin_get_error_message_details( $result ) {
+        if (!($result instanceof WP_Error)) { return ''; }
+
+        $error_codes = $result->get_error_codes();
+        $codes = 'Technical details: <br />';
+        foreach ($error_codes as $error_code) {
+            if ( $result->get_error_message( $error_code ) === '' ) {
+                $codes .= '<p>Error code: <code>' . esc_html( $error_code ) . '.</code></p>';
+            } else {
+                $codes .= '<p>Error code: <code>' . esc_html( $error_code ) . '</code>, message: <code>' . esc_html( $result->get_error_message( $error_code ) ) . '</code></p>';
+            }
+        }
+
         $additional_details = '';
         // Get detail message if possible
         $details = $result->get_error_data( $result->get_error_code() );
@@ -347,17 +359,14 @@ class CnbAdminCloud {
             $details_obj = json_decode( $details );
             if ( json_last_error() == JSON_ERROR_NONE ) {
                 if ( $details_obj->message ) {
-                    $additional_details = '<p>Additional details: <strong>' . esc_html( $details_obj->message ) . '</strong></p>';
+                    $additional_details .= '<p>Additional details: <strong>' . esc_html( $details_obj->message ) . '</strong></p>';
                 }
             } else {
-                $additional_details = '<p>Additional details: <strong>' . esc_html( $details ) . '</strong></p>';
+                $additional_details .= '<p>Additional details: <strong>' . esc_html( $details ) . '</strong></p>';
             }
         }
 
-        if ($result->get_error_message() === '') {
-            return '<p>Code: <code>' . esc_html( $result->get_error_code() ) . '.</code></p>' . $additional_details;
-        }
-        return '<p>Code: <code>' . esc_html( $result->get_error_code() ) . '</code>, message: <code>' . esc_html( $result->get_error_message() ) . '</code></p>' . $additional_details;
+        return '<p>' . $codes . $additional_details . '</p>';
 
     }
 

@@ -1,21 +1,8 @@
 <?php
+require_once dirname( __FILE__ ) . '/../../utils/notices.php';
 
 function cnb_admin_header_get_cloud_error($error) {
-    $url = admin_url('admin.php');
-    $redirect_link =
-        add_query_arg(
-            array(
-                'page' => 'call-now-button-settings',
-            ),
-            $url );
-    $redirect_url = esc_url( $redirect_link );
-    $errorNotice = '<div class="notice notice-error">
-            <h2 class="title">API Key invalid</h2>
-            <p>You have enabled Cloud Hosting, but you need a valid API key from CallNowButtom</p>
-            <p>Go to <a href="'.$redirect_url.'">Settings</a> for instructions.</p>';
-    $errorNotice .= CnbAdminCloud::cnb_admin_get_error_message_details( $error );
-    $errorNotice .= '</div>';
-    return $errorNotice;
+    return cnb_api_key_invalid_notice($error);
 }
 
 function cnb_admin_header( $cnb_options, $cnb_settings, $cnb_cloud_notifications = array(), $cnb_changelog = array() ) {
@@ -28,14 +15,18 @@ function cnb_admin_header( $cnb_options, $cnb_settings, $cnb_cloud_notifications
 
     // Display notification that the button is active or inactive
     if ( $cnb_options['active'] != 1 ) {
-        echo '<div class="notice-error notice"><p>The Call Now Button is currently <b>disabled</b>. Change the <i>Button status</i> under <a href="'.admin_url('admin.php?page=call-now-button-settings').'">Settings</a> to enable.</p></div>';
+        echo cnb_button_disabled_notice();
+    }
+
+    if ( $cnb_options['active'] == 1 && $cnb_options['status'] == 'enabled' && empty($cnb_options['number'])) {
+        echo cnb_button_classic_enabled_but_no_number_notice();
     }
 
     // Display notification that there's a caching plugin active
     if ( isset( $_GET['settings-updated'] ) ) {
         $cnb_caching_check = cnb_check_for_caching();
         if ( $cnb_caching_check[0] == true ) {
-            echo '<div class="notice-error notice"><p><span class="dashicons dashicons-warning"></span> Your website is using a <strong><i>Caching Plugin</i></strong> (' . $cnb_caching_check[1] . '). If you\'re not seeing your button or your changes, make sure you empty your cache first.</p></div>';
+            echo cnb_caching_plugin_warning_notice($cnb_caching_check[1]);
         }
     }
 

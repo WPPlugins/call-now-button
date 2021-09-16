@@ -107,6 +107,7 @@ class Cnb_Apikey_List_Table extends WP_List_Table {
             'name' => __('Name'),
             'created' => __('Created'),
             'lastUsed' => __('Last used'),
+            'updateTime' => __('Last updated'),
         );
     }
 
@@ -115,6 +116,7 @@ class Cnb_Apikey_List_Table extends WP_List_Table {
             'name' => array('name', false),
             'created' => array('created', false),
             'lastUsed' => array('lastUsed', false),
+            'updateTime' => array('updateTime', false),
         );
     }
 
@@ -181,9 +183,11 @@ class Cnb_Apikey_List_Table extends WP_List_Table {
             case 'id':
                 return '<code>' . esc_html($item[ $column_name ]) . '</code>';
             case 'name':
+                return esc_html($item[ $column_name ]);
             case 'created':
             case 'lastUsed':
-                return esc_html($item[ $column_name ]);
+            case 'updateTime':
+                return esc_html(cnb_timestamp_to_string($item[ $column_name ]));
             default:
                 return '<em>Unknown column ' .esc_html($column_name) . '</em>';
         }
@@ -203,6 +207,7 @@ class Cnb_Apikey_List_Table extends WP_List_Table {
                 'name' => $apikey->name,
                 'created' => $apikey->created,
                 'lastUsed' => $apikey->lastUsed,
+                'updateTime' => $apikey->updateTime,
             );
         }
         return $data;

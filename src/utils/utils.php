@@ -92,7 +92,7 @@ function cnb_update_options() {
             ? $cnb_options['frontpage'] == 1 ? 1 : 0
             : $cnb_defaults['frontpage'];
         $cnb_options['conversions'] = isset($cnb_options['conversions'])
-            ? $cnb_options['conversions'] == 1 ? 1 : 0
+            ? ($cnb_options['conversions'] == 1 || $cnb_options['conversions'] == 2) ? (int) $cnb_options['conversions'] : 0
             : $cnb_defaults['conversions'];
         $cnb_options['zoom'] = isset($cnb_options['zoom']) ? $cnb_options['zoom'] : $cnb_defaults['zoom'];
         $cnb_options['z-index'] = isset($cnb_options['z-index']) ? $cnb_options['z-index'] : $cnb_defaults['z-index'];
@@ -368,4 +368,11 @@ function cnb_array_column($array, $column_key, $index_key = null) {
         // phpcs:ignore
         return array_column($array_arr, $column_key, $index_key);
     }
+}
+
+function cnb_timestamp_to_string($timestamp){
+    if ( $timestamp instanceof stdClass ) {
+        return date("r", $timestamp->seconds);
+    }
+    return $timestamp;
 }

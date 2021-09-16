@@ -5,7 +5,7 @@ Tags: call button, click to call, convert, call now button, contact button
 Requires at least: 3.9
 Requires PHP: 5.4
 Tested up to: 5.8
-Stable tag: 0.4.6
+Stable tag: 0.4.7
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,21 +15,21 @@ A very simple yet very effective and flexible plugin that adds a Call Now Button
 
 ###What does the plugin do?
 
-This plugin places a Call Now Button (click-to-call button) to the bottom of the screen which is **only visible for your mobile visitors**. Because your mobile visitors already have a phone in their hands this plugin will allow them to call you with one simple touch of the button. 
-No more navigating to the contact page and no more complicated copy/pasting or memorizing the phone number! 
+This plugin places a Call Now Button (click-to-call button) to the bottom of the screen which is **only visible for your mobile visitors**. Because your mobile visitors already have a phone in their hands this plugin will allow them to call you with one simple touch of the button.
+No more navigating to the contact page and no more complicated copy/pasting or memorizing the phone number!
 
 ###Could not be easier!
 The settings are very easy: enable and enter your phone number. That's it!
 
 If you want to add some text to your button, that's possible. Entering text is fully optional - leaving it empty will show a nice circular phone button to your visitors (take a look at the screenshots).
 
-###Need more control? 
+###Need more control?
 Under the **Presentation tab** you can change the color of the button, move it to a different location on the screen and limit the pages on which the button should be visible.
 
 Under the **Settings menu** you'll find a bunch of features that allow you to enable click tracking in Google Analytics, fire a conversion tag so a call is registered as a conversion in Google Ads, adjust the size of the button or move the button further backwards in case you want something else to sit on top of it (e.g. your privacy notice).
 
 ### For mobile optimized (responsive) themes
-The button is super light and fully build in CSS. The **only requirement is that your website's theme is responsive**, meaning it adapts to the size of the screen. 
+The button is super light and fully build in CSS. The **only requirement is that your website's theme is responsive**, meaning it adapts to the size of the screen.
 
 
 == Installation ==
@@ -76,7 +76,7 @@ You have a caching plugin active on your website and you are looking at a cached
 
 = I only see the button on some pages of my website
 
-You have a caching plugin active on your website and the cached pages are showing an older version of your website. Delete/empty the cache and reload the pages. 
+You have a caching plugin active on your website and the cached pages are showing an older version of your website. Delete/empty the cache and reload the pages.
 
 Another option could be that you have set the Call Now Button to only appear on specific pages. Go into the Call Now Button settings, open the Presentation tab and check that the field next to Limit appearance is empty.
 
@@ -110,6 +110,9 @@ This is coming before the end of this year. We're currently looking for testers 
 
 
 == Changelog ==
+= 0.4.7  =
+* Added notice bar for live buttons without a phone number entered
+
 = 0.4.6  =
 * Fixed an upgrade regression (caused by the previous bugfix) which forced the position to become a boolean in certain scenarios
 
@@ -150,7 +153,7 @@ This is coming before the end of this year. We're currently looking for testers 
 * Added feature to change the z-index of the button with a slider
 
 = 0.3.3  =
-* Check for active caching plugin 
+* Check for active caching plugin
 * Added links from plugins page to settings page
 
 = 0.3.2  =
@@ -177,7 +180,7 @@ This is coming before the end of this year. We're currently looking for testers 
 * Added middle button position
 * Added admin notices for clarity
 * Added link to Google Analytics integration manual
-* More contact links to support and feature requests 
+* More contact links to support and feature requests
 * Some small design tweaks to admin screen
 
 = 0.1.3  =
@@ -190,7 +193,7 @@ This is coming before the end of this year. We're currently looking for testers 
 * Small debug fixes
 
 = 0.1.1  =
-* JavaScript fix (needed for Advanced Settings) 
+* JavaScript fix (needed for Advanced Settings)
 
 = 0.1.0 =
 * Change the color of the button

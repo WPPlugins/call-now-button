@@ -469,7 +469,7 @@ function cnb_admin_page_overview_render_list() {
 
     // Check if we should warn about inactive buttons
     $views = $wp_list_table->get_views();
-    $active_views = $views['active'];
+    $active_views = isset($views['active']) ? $views['active'] : '';
     if (false !== strpos($active_views, '(0)')) {
         echo '<div class="notice-warning notice"><p><strong>You have no active buttons.</strong> Create or enable one (or more) buttons to use the Call Now Button.</p></div>';
     }

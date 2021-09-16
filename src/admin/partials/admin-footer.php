@@ -20,29 +20,33 @@ function cnb_admin_footer() {
             <strong><a href="https://www.paypal.com/paypalme/jgrietveld/" target="_blank" title="Thanks or your support">Donate</a></strong>
         </p>
     <?php
-    global $cnb_remoted_traces, $cnb_options;
+    global $cnb_options;
     if (isset($cnb_options['footer_show_traces']) && $cnb_options['footer_show_traces'] == 1 &&
-        isset($cnb_options['advanced_view']) && $cnb_options['advanced_view'] == 1 &&
-        isset($cnb_remoted_traces)) {
-        echo '<p>';
-        $traces = $cnb_remoted_traces->getTraces();
-        echo '<strong>'.count($traces) . '</strong> remote calls executed';
-        $totaltime = 0.0;
-        foreach ($traces as $trace) {
-            $totaltime += (float) $trace->getTime();
-        }
-        echo ' in <strong>' . $totaltime . '</strong>sec:<br />';
+        isset($cnb_options['advanced_view']) && $cnb_options['advanced_view'] == 1) {
+        $cnb_remoted_traces = RemoteTracer::getInstance();
+        if ( $cnb_remoted_traces ) {
+            echo '<p>';
+            $traces = $cnb_remoted_traces->getTraces();
+            echo '<strong>' . count( $traces ) . '</strong> remote calls executed';
+            $totaltime = 0.0;
+            foreach ( $traces as $trace ) {
+                $totaltime += (float) $trace->getTime();
+            }
+            echo ' in <strong>' . $totaltime . '</strong>sec:<br />';
 
-        echo '<ul>';
-        foreach ($traces as $trace) {
-            echo '<li>';
-            echo '<code>' . $trace->getEndpoint() . '</code> in <strong>' . $trace->getTime() . '</strong>sec';
-            if ($trace->isCacheHit()) { echo ' (from cache)'; }
-            echo '.</li>';
-        }
-        echo '</ul>';
+            echo '<ul>';
+            foreach ( $traces as $trace ) {
+                echo '<li>';
+                echo '<code>' . $trace->getEndpoint() . '</code> in <strong>' . $trace->getTime() . '</strong>sec';
+                if ( $trace->isCacheHit() ) {
+                    echo ' (from cache)';
+                }
+                echo '.</li>';
+            }
+            echo '</ul>';
 
-        echo '</p>';
+            echo '</p>';
+        }
     }
     ?>
     </div>

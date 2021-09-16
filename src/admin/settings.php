@@ -232,7 +232,7 @@ function cnb_admin_settings_page() {
                     <th colspan="2"></th>
                 </tr>
                 <tr>
-                    <th scope="row">Plugin status:</th>
+                    <th scope="row">Button status:</th>
                     <td>
                         <div class="cnb-radio-item">
                             <input type="radio" name="cnb[status]" id="cnb_status_disabled" value="disabled" <?php checked('disabled', $cnb_options['status']); ?> />
@@ -380,7 +380,7 @@ function cnb_admin_settings_page() {
                         </tr>
                          <tr>
                             <th scope="row">Account ID</th>
-                            <td><?php esc_html_e($cnb_user->id) ?></td>
+                            <td><code><?php esc_html_e($cnb_user->id) ?></code></td>
                         </tr>
                     <?php } ?>
             </table>

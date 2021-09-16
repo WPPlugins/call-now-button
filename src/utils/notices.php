@@ -27,15 +27,9 @@ function cnb_settings_get_account_missing_notice($user) {
                     <input type="submit" class="button-primary" value="' . __('Save API key') . '"/>
                 </td>
                 </table>
-            </form>
-            <p style="font-family: monospace; margin-top: 30px;">
-                Technical details: <br />
-                Error code: <code>'. esc_html($user->get_error_code()) . '.</code>';
-
-    if ($user->get_error_message() != '') {
-        $notice .= 'Message: <code>'. esc_html($user->get_error_message()) .'</code>';
-    }
-    $notice .= '</p></div>';
+            </form>';
+    $notice .= CnbAdminCloud::cnb_admin_get_error_message_details($user);
+    $notice .= '</div>';
     return $notice;
 }
 
@@ -51,14 +45,9 @@ function cnb_settings_get_domain_missing_notice($domain) {
                     <input type="hidden" name="_wpnonce" value="' . wp_create_nonce('cnb_create_cloud_domain') .'" />
                     <input type="submit" value="Create domain" class="button button-secondary" />
                 </form>
-                </p>
-                <p style="font-family: monospace; margin-top: 30px;">
-                    Technical details: <br />
-                    Error code: <code>' . esc_html($domain->get_error_code()) . '</code>';
-    if ($domain->get_error_message() != '') {
-        $notice .= 'Message: <code>' . esc_html($domain->get_error_message()) . '</code>';
-    }
-    $notice .= '</p></div>';
+                </p>';
+    $notice .= CnbAdminCloud::cnb_admin_get_error_message_details( $domain );
+    $notice .= '</div>';
     return $notice;
 }
 
@@ -83,12 +72,64 @@ function cnb_settings_get_buttons_missing_notice($error) {
     $notice = '<div class="notice notice-warning">
             <h2 class="title">Could not retrieve Buttons</h2>
             <p>Something unexpected went wrong retrieving the Buttons for this API key</p>';
-    $notice .= '<p style="font-family: monospace; margin-top: 30px;">
-                    Technical details: <br />
-                    Error code: <code>' . esc_html($error->get_error_code()) . '</code>';
-    if ($error->get_error_message() != '') {
-        $notice .= 'Message: <code>' . esc_html($error->get_error_message()) . '</code>';
-    }
-    $notice .= '</p></div>';
+    $notice .= CnbAdminCloud::cnb_admin_get_error_message_details( $error );
+    $notice .= '</div>';
     return $notice;
+}
+
+function cnb_api_key_invalid_notice($error) {
+    $url = admin_url('admin.php');
+    $redirect_link =
+        add_query_arg(
+            array(
+                'page' => 'call-now-button-settings',
+            ),
+            $url );
+    $redirect_url = esc_url( $redirect_link );
+
+    $errorNotice = '<div class="notice notice-error">
+            <h2 class="title">API Key invalid</h2>
+            <p>You have enabled Cloud Hosting, but you need a valid API key from CallNowButtom</p>
+            <p>Go to <a href="'.$redirect_url.'">Settings</a> for instructions.</p>';
+    $errorNotice .= CnbAdminCloud::cnb_admin_get_error_message_details( $error );
+    $errorNotice .= '</div>';
+    return $errorNotice;
+
+}
+
+function cnb_button_disabled_notice() {
+    $url = admin_url('admin.php');
+    $redirect_link =
+        add_query_arg(
+            array(
+                'page' => 'call-now-button-settings',
+            ),
+            $url );
+    $redirect_url = esc_url( $redirect_link );
+
+    return '<div class="notice-error notice">
+        <p>The Call Now Button is currently <b>disabled</b>.
+        Change the <i>Button status</i> under <a href="'.$redirect_url.'">Settings</a> to enable.</p></div>';
+}
+
+function cnb_button_classic_enabled_but_no_number_notice() {
+    $url = admin_url('admin.php');
+    $redirect_link =
+        add_query_arg(
+            array(
+                'page' => 'call-now-button-settings',
+            ),
+            $url );
+    $redirect_url = esc_url( $redirect_link );
+
+    return '<div class="notice-warning notice">
+        <p>The Call Now Button is currently <strong>active without a phone number</strong>.
+        Change the <i>Button status</i> under <a href="'.$redirect_url.'">Settings</a> to disable or enter a phone number.</p></div>';
+}
+
+function cnb_caching_plugin_warning_notice($caching_plugin_name) {
+    return '<div class="notice-error notice">
+        <p><span class="dashicons dashicons-warning"></span> 
+        Your website is using a <strong><i>Caching Plugin</i></strong> (' . $caching_plugin_name . ').
+        If you\'re not seeing your button or your changes, make sure you empty your cache first.</p></div>';
 }

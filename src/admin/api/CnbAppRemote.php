@@ -118,7 +118,7 @@ class CnbAppRemote {
 
     public static function cnb_remote_handle_response( $response ) {
         if ( $response instanceof WP_Error ) {
-            $error = new WP_Error( 'CNB_UNKNOWN_REMOTE_ERROR' );
+            $error = new WP_Error( 'CNB_UNKNOWN_REMOTE_ERROR', 'There was an issue communicating with the CallNowButton API. Please see the detailed error message from the response below.' );
             $error->merge_from( $response );
 
             return $error;
