@@ -1,8 +1,13 @@
 <?php
 
 function cnb_admin_footer() {
-    global $cnb_options;
+    cnb_show_feedback_collection();
+    cnb_show_api_traces();
+    echo '</div> <!-- /wrap -->'; // This is started in cnb_admin_header
+}
 
+function cnb_show_feedback_collection() {
+    global $cnb_options;
     $beta = '';
     if (isset($cnb_options['cloud_beta_enabled']) && $cnb_options['cloud_beta_enabled']) {
         $beta = '<span class="cnb_footer_beta">beta mode</span>';
@@ -19,7 +24,11 @@ function cnb_admin_footer() {
                target="_blank" title="Feature Requests">Suggestions</a> &middot;
             <strong><a href="https://www.paypal.com/paypalme/jgrietveld/" target="_blank" title="Thanks or your support">Donate</a></strong>
         </p>
-    <?php
+    </div>
+<?php
+}
+
+function cnb_show_api_traces() {
     global $cnb_options;
     if (isset($cnb_options['footer_show_traces']) && $cnb_options['footer_show_traces'] == 1 &&
         isset($cnb_options['advanced_view']) && $cnb_options['advanced_view'] == 1) {
@@ -48,6 +57,4 @@ function cnb_admin_footer() {
             echo '</p>';
         }
     }
-    ?>
-    </div>
-<?php }
+}

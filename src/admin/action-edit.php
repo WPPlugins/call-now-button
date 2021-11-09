@@ -5,6 +5,7 @@ require_once dirname( __FILE__ ) . '/api/CnbAdminCloud.php';
 require_once dirname( __FILE__ ) . '/partials/admin-functions.php';
 require_once dirname( __FILE__ ) . '/partials/admin-header.php';
 require_once dirname( __FILE__ ) . '/partials/admin-footer.php';
+require_once dirname( __FILE__ ) . '/models/CnbAction.class.php';
 require_once dirname( __FILE__ ) . '/../utils/utils.php';
 require_once dirname( __FILE__ ) . '/button-edit.php';
 
@@ -130,7 +131,7 @@ function cnb_admin_page_action_create_process() {
 }
 
 /**
- * @param $action
+ * @param $action CnbAction
  *
  * @return array
  */
@@ -241,11 +242,11 @@ function cnb_action_edit_create_tab_url($button, $tab) {
 }
 
 /**
-* @param $action
-* @param object? $button
- * @param bool $show_table
+* @param $action CnbAction
+* @param $button CnbButton
+ * @param $show_table boolean
  */
-function cnb_render_form($action, $button=null, $show_table=true) {
+function cnb_render_form_action($action, $button=null, $show_table=true) {
     /**
      * @global WP_Locale $wp_locale WordPress date and time locale object.
      */
@@ -282,7 +283,7 @@ function cnb_render_form($action, $button=null, $show_table=true) {
             <td></td>
         </tr>
         <tr class="cnb_hide_on_modal">
-            <th scope="row"><label for="cnb_action_type">Button type:</label></th>
+            <th scope="row"><label for="cnb_action_type">Button type</label></th>
             <td>
                 <select id="cnb_action_type" name="actions[<?php esc_attr_e($action->id) ?>][actionType]">
                     <?php foreach (cnb_get_action_types() as $action_type_key => $action_type_value) { ?>
@@ -296,7 +297,7 @@ function cnb_render_form($action, $button=null, $show_table=true) {
             <th scope="row">
                 <label for="cnb_action_value_input">
                     <span id="cnb_action_value">Action value</span>
-                </label>:
+                </label>
                 <a href="<?php echo CNB_SUPPORT; ?>phone-number/<?php cnb_utm_params("question-mark", "phone-number"); ?>"
                         target="_blank" class="cnb-nounderscore">
                     <span class="dashicons dashicons-editor-help"></span>
@@ -317,7 +318,7 @@ function cnb_render_form($action, $button=null, $show_table=true) {
             </td>
         </tr>
         <tr class="button-text cnb_hide_on_modal">
-            <th scope="row"><label for="buttonTextField">Button label:</label><a
+            <th scope="row"><label for="buttonTextField">Button label</label><a
                         href="<?php echo CNB_SUPPORT; ?>using-text-buttons/<?php cnb_utm_params("question-mark", "using-text-buttons"); ?>"
                         target="_blank" class="cnb-nounderscore">
                     <span class="dashicons dashicons-editor-help"></span>
@@ -428,7 +429,7 @@ function cnb_render_form($action, $button=null, $show_table=true) {
                     <input id="actions_schedule_show_always"  name="actions[<?php esc_attr_e($action->id) ?>][schedule][showAlways]" type="hidden" value="true" />
                     <label title="Show always" for="actions_schedule_show_always">Show always.
                         <?php
-                        if ($button->domain->type !== 'PROPLUS') {
+                        if ($button->domain->type !== 'PRO') {
                             echo '<a href="' . $upgrade_url . '">Upgrade!</a>';
                         }
                         ?>
@@ -464,13 +465,16 @@ function cnb_render_form($action, $button=null, $show_table=true) {
             <th><label for="actions[<?php esc_attr_e($action->id) ?>][schedule][timezone]">Timezone</label></th>
             <td>
                 <select name="actions[<?php esc_attr_e($action->id) ?>][schedule][timezone]" id="actions[<?php esc_attr_e($action->id) ?>][schedule][timezone]">
-                    <?php if (isset($action->schedule)) { echo wp_timezone_choice($action->schedule->timezone); } ?>
+                    <?php
+                    $timezone = (isset($action->schedule) && isset($action->schedule->timezone)) ? $action->schedule->timezone : null;
+                    echo wp_timezone_choice($timezone);
+                    ?>
                 </select>
                 <p class="description" id="domain_timezone-description">
-                    <?php if (empty($action->schedule->timezone)) { ?>
+                    <?php if (empty($timezone)) { ?>
                         Please select your timezone.
                     <?php } else { ?>
-                        Currently set to <code><?php esc_html_e($action->schedule->timezone)?></code>.
+                        Currently set to <code><?php esc_html_e($timezone)?></code>.
                     <?php } ?>
                 </p>
             </td>
@@ -490,6 +494,11 @@ function cnb_render_form($action, $button=null, $show_table=true) {
     <?php
 }
 
+/**
+ * @param $action CnbAction
+ * @param $button CnbButton
+ * @param $show_table boolean
+ */
 function cnb_admin_page_action_edit_render_main($action, $button, $show_table=true) {
     $bid = !empty($_GET["bid"]) ? sanitize_text_field($_GET["bid"]) : null;
     // Set some sane defaults
@@ -510,17 +519,12 @@ function cnb_admin_page_action_edit_render_main($action, $button, $show_table=tr
     <input type="hidden" name="action_id" value="<?php echo $action->id ?>" />
     <input type="hidden" name="_wpnonce" value="<?php echo wp_create_nonce('cnb-action-edit')?>" />
     <?php
-    cnb_render_form($action, $button, $show_table);
+    cnb_render_form_action($action, $button, $show_table);
 }
 
 function cnb_admin_page_action_edit_render() {
-    global $cnb_options, $cnb_settings;
-
-    $cnb_notices = cnb_get_notices();
-    $cnb_changelog = cnb_get_changelog();
-
     $action_id = cnb_get_button_id();
-    $action = new stdClass();
+    $action = new CnbAction();
     $action->id = 'new';
     $action->actionType = 'PHONE';
     $action->actionValue = null;
@@ -530,14 +534,14 @@ function cnb_admin_page_action_edit_render() {
         $action = CnbAppRemote::cnb_remote_get_action( $action_id );
     }
 
+    add_action('cnb_header_name', function() use($action) {
+        cnb_add_header_action_edit($action);
+    });
+
     $button = null;
     $bid = !empty($_GET["bid"]) ? sanitize_text_field($_GET["bid"]) : null;
     if ($bid !== null) {
         $button = CnbAppRemote::cnb_remote_get_button_full( $bid );
-
-        add_action('cnb_header', function() use($button) {
-            cnb_add_header_button_edit($button);
-        });
 
         // Create back link
         $url = admin_url('admin.php');
@@ -550,15 +554,9 @@ function cnb_admin_page_action_edit_render() {
                 $url ));
 
         $action_verb = $action->id === 'new' ? 'adding' : 'editing';
-        $cnb_notice = '<div class="notice notice-info">
-                <p><strong>You are '.$action_verb.' an Action</strong>. Click <a href="'.$redirect_link.'">here</a> to go back to editing the button.</p></div>';
-
-        $cnb_notices[] = $cnb_notice;
-
-    } else {
-        add_action('cnb_header', function() use($action) {
-            cnb_add_header_action_edit($action);
-        });
+        $mesage = '<strong>You are '.$action_verb.' an Action</strong>.
+                    Click <a href="'.$redirect_link.'">here</a> to go back to continue configuring the Button.';
+        CnbAdminNotices::get_instance()->renderInfo($mesage);
     }
 
     $url = admin_url('admin-post.php');
@@ -570,9 +568,8 @@ function cnb_admin_page_action_edit_render() {
         $form_action
     );
 
+    do_action('cnb_header');
     ?>
-    <div class="wrap">
-        <?php cnb_admin_header($cnb_options, $cnb_settings, $cnb_notices, $cnb_changelog); ?>
 
     <?php if ($bid !== null) { ?>
     <h2 class="nav-tab-wrapper">
@@ -592,6 +589,5 @@ function cnb_admin_page_action_edit_render() {
         submit_button();
         ?>
     </form>
-    <?php cnb_admin_footer();
-    echo '</div>';
+    <?php do_action('cnb_footer');
 }

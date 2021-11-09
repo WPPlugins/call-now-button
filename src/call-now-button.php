@@ -2,18 +2,21 @@
 
 require_once dirname( __FILE__ ) . '/utils/utils.php';
 require_once dirname( __FILE__ ) . '/admin/admin-ajax.php';
+require_once dirname( __FILE__ ) . '/utils/CnbAdminNotices.class.php';
+require_once dirname( __FILE__ ) . '/admin/partials/admin-header.php';
 
 // Grabbing the settings and checking for latest version
 // OR creating the options file for first time installations
 $cnb_settings = cnb_get_options();
 $cnb_options = $cnb_settings['options'];
-$cnb_slug_base = 'call-now-button';
+$cnb_slug_base = CNB_SLUG;
 
 $cnb_options['active'] = isset($cnb_options['active']) && $cnb_options['active'] == 1 ? 1 : 0;
 $cnb_options['classic'] = isset($cnb_options['classic']) && $cnb_options['classic'] == 1 ? 1 : 0;
 $cnb_options['hideIcon'] = isset($cnb_options['hideIcon']) && $cnb_options['hideIcon'] == 1 ? 1 : 0;
 $cnb_options['frontpage'] = isset($cnb_options['frontpage']) && $cnb_options['frontpage'] == 1 ? 1 : 0;
 $cnb_options['advanced_view'] = isset($cnb_options['advanced_view']) && $cnb_options['advanced_view'] == 1 ? 1 : 0;
+$cnb_options['show_all_buttons_for_domain'] = isset($cnb_options['show_all_buttons_for_domain']) && $cnb_options['show_all_buttons_for_domain'] == 1 ? 1 : 0;
 $cnb_options['footer_show_traces'] = isset($cnb_options['footer_show_traces']) && $cnb_options['footer_show_traces'] == 1 ? 1 : 0;
 $cnb_options['api_caching'] = isset($cnb_options['api_caching']) && $cnb_options['api_caching'] == 1 ? 1 : 0;
 
@@ -23,7 +26,7 @@ $cnb_cloud_hosting = isset($cnb_options['cloud_enabled']) && $cnb_options['cloud
 // Used by settings
 $cnb_options['status'] = $cnb_cloud_hosting ? 'cloud' : ($cnb_options['active'] ? 'enabled' : 'disabled');
 
-    /**
+/**
  * Used by cnb_register_admin_page
  */
 function cnb_admin_styling() {
@@ -73,22 +76,28 @@ function cnb_register_admin_pages() {
 
     $menu_page_function = $cnb_cloud_hosting ? 'cnb_admin_button_overview' : 'cnb_admin_page_legacy_edit';
 
-    // Oldest wordpress only has "smartphone", no "phone" (this is added in a later version)
+    $menu_page_title = $cnb_cloud_hosting ? 'Buttons' : 'Call Now Button';
+    $menu_page_position = $cnb_cloud_hosting ? 30 : 66;
+
+    // Oldest WordPress only has "smartphone", no "phone" (this is added in a later version)
     $icon_url = version_compare($wp_version, '5.5.0', '<') ? 'dashicons-smartphone' : 'dashicons-phone';
     $menu_page = add_menu_page(
         __( 'Call Now Button - Overview', CNB_NAME ),
-        'Call Now Button',
+        $menu_page_title,
         'manage_options',
         $cnb_slug_base,
         $menu_page_function,
         $icon_url,
-        61
+        $menu_page_position
     );
     add_action('admin_print_styles-' . $menu_page, 'cnb_admin_styling');
 
     if ($cnb_cloud_hosting) {
         // Button overview
-        $button_overview = add_submenu_page( $cnb_slug_base, $plugin_title, 'Buttons', 'manage_options', $cnb_slug_base, 'cnb_admin_button_overview' );
+        $button_overview = add_submenu_page( $cnb_slug_base, $plugin_title, 'All buttons', 'manage_options', $cnb_slug_base, 'cnb_admin_button_overview' );
+        add_action( 'admin_print_styles-' . $button_overview, 'cnb_admin_styling' );
+
+        $button_overview = add_submenu_page( $cnb_slug_base, $plugin_title, 'Add New', 'manage_options', $cnb_slug_base . '&action=new', 'cnb_admin_button_overview' );
         add_action( 'admin_print_styles-' . $button_overview, 'cnb_admin_styling' );
 
         if ($cnb_options['advanced_view'] === 1) {
@@ -121,7 +130,7 @@ function cnb_register_admin_pages() {
         }
     } else {
         // Legacy edit
-        $legacy_edit = add_submenu_page( $cnb_slug_base, $plugin_title, 'Button', 'manage_options', $cnb_slug_base, 'cnb_admin_page_legacy_edit' );
+        $legacy_edit = add_submenu_page( $cnb_slug_base, $plugin_title, 'My button', 'manage_options', $cnb_slug_base, 'cnb_admin_page_legacy_edit' );
         add_action( 'admin_print_styles-' . $legacy_edit, 'cnb_admin_styling' );
     }
 
@@ -151,8 +160,19 @@ function cnb_enqueue_script_dialog() {
 add_action('admin_enqueue_scripts', 'cnb_enqueue_script_dialog');
 
 function cnb_plugin_meta($links, $file) {
+    global $cnb_cloud_hosting;
     if ($file == CNB_BASENAME) {
+        $link_name = $cnb_cloud_hosting ? 'All buttons' : 'My button';
+
         $url = admin_url('admin.php');
+
+        $button_link =
+            add_query_arg(
+                array(
+                    'page' => 'call-now-button'),
+                $url);
+        $button_url = esc_url($button_link);
+
         $settings_link =
             add_query_arg(
                 array(
@@ -161,12 +181,18 @@ function cnb_plugin_meta($links, $file) {
         $settings_url = esc_url($settings_link);
 
         $cnb_new_links = array(
-            sprintf('<a href="%s">%s</a>', $settings_url, __('Settings')),
-            '<a href="' . CNB_SUPPORT . '">Support</a>');
+            sprintf(
+                '<a href="%s">%s</a>', $button_url, __($link_name)),
+            sprintf(
+                '<a href="%s">%s</a>', $settings_url, __('Settings')),
+            sprintf(
+                '<a href="%s">%s</a>', CNB_SUPPORT, __('Support'))
+        );
         array_push(
             $links,
             $cnb_new_links[0],
-            $cnb_new_links[1]
+            $cnb_new_links[1],
+            $cnb_new_links[2]
         );
     }
     return $links;
@@ -174,12 +200,27 @@ function cnb_plugin_meta($links, $file) {
 
 add_filter('plugin_row_meta', 'cnb_plugin_meta', 10, 2);
 
-function cnb_plugin_add_settings_link($links) {
-    array_unshift($links, sprintf('<a href="admin.php?page=%s-settings">%s</a>', CNB_BASEFOLDER, __('Settings')));
+function cnb_plugin_add_action_link($links) {
+    global $cnb_cloud_hosting;
+    $link_name = $cnb_cloud_hosting ? 'All buttons' : 'My button';
+
+    $url = admin_url( 'admin.php' );
+    $button_link =
+        add_query_arg(
+            array(
+                'page' => 'call-now-button'
+            ),
+            $url );
+    $button_url  = esc_url( $button_link );
+
+
+    $button = sprintf(
+        '<a href="%s">%s</a>', $button_url, __( $link_name ) );
+    array_unshift($links, $button);
     return $links;
 }
 
-add_filter('plugin_action_links_' . CNB_BASENAME, 'cnb_plugin_add_settings_link');
+add_filter('plugin_action_links_' . CNB_BASENAME, 'cnb_plugin_add_action_link');
 
 
 function cnb_options_validate($input) {
@@ -259,6 +300,16 @@ add_action( 'admin_post_cnb_update_action', 'cnb_admin_update_action' );
 /**
  * Called when a condition is saved via POST
  */
+function cnb_admin_create_condition() {
+    require_once dirname( __FILE__ ) . '/admin/condition-edit.php';
+    cnb_admin_page_condition_create_process();
+}
+
+add_action( 'admin_post_cnb_create_condition', 'cnb_admin_create_condition' );
+
+/**
+ * Called when a condition is saved via POST
+ */
 function cnb_admin_update_condition() {
     require_once dirname( __FILE__ ) . '/admin/condition-edit.php';
     cnb_admin_page_condition_edit_process();
@@ -286,6 +337,15 @@ function cnb_admin_migrate_to_cloud() {
 
 add_action( 'admin_post_cnb_create_cloud_domain', 'cnb_admin_migrate_to_cloud' );
 add_action( 'admin_post_cnb_migrate_legacy_button', 'cnb_admin_migrate_to_cloud' );
+
+add_action( 'cnb_in_admin_header', 'cnb_admin_header_no_args' );
+add_action('cnb_header', 'cnb_admin_header');
+add_action( 'cnb_footer', 'cnb_admin_footer');
+
+/**
+ * Initialize the permanent is-dismissible notices code
+ */
+$adminNotices = CnbAdminNotices::get_instance();
 
 // Render the Frontend
 if (!is_admin() && isButtonActive($cnb_options)) {

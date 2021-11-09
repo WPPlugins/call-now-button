@@ -5,6 +5,8 @@ require_once dirname( __FILE__ ) . '/api/CnbAdminCloud.php';
 require_once dirname( __FILE__ ) . '/partials/admin-functions.php';
 require_once dirname( __FILE__ ) . '/partials/admin-header.php';
 require_once dirname( __FILE__ ) . '/partials/admin-footer.php';
+require_once dirname( __FILE__ ) . '/models/CnbButton.class.php';
+require_once dirname( __FILE__ ) . '/models/CnbAction.class.php';
 require_once dirname( __FILE__ ) . '/../utils/utils.php';
 require_once dirname( __FILE__ ) . '/action-overview.php';
 require_once dirname( __FILE__ ) . '/action-edit.php';
@@ -12,7 +14,7 @@ require_once dirname( __FILE__ ) . '/action-edit.php';
 /**
  * Renders the "Edit <type>" header
  *
- * @param object $button (optional) Used to determine type if available
+ * @param $button CnbButton (optional) Used to determine type if available
  */
 function cnb_add_header_button_edit($button = null) {
     $type = strtoupper(filter_input(INPUT_GET, 'type', FILTER_SANITIZE_STRING));
@@ -26,7 +28,7 @@ function cnb_add_header_button_edit($button = null) {
     echo 'Edit ' . esc_html($typeName) . ': "' . esc_html($name) . '"';
 }
 
-function cnb_create_tab_url($button, $tab) {
+function cnb_create_tab_url_button($button, $tab) {
     $url = admin_url('admin.php');
     $tab_link =
         add_query_arg(
@@ -56,11 +58,14 @@ function cnb_admin_create_button() {
                 FILTER_SANITIZE_STRING,
                 FILTER_REQUIRE_ARRAY | FILTER_FLAG_NO_ENCODE_QUOTES);
 
-
         // ensure the position is valid for FULL
         if (strtoupper($button['type']) === 'FULL') {
-            $placement = $button['options']['placement'];
-            if ($placement !== 'BOTTOM_CENTER' || $placement !== 'TOP_CENTER') {
+            if (!empty($button['options']) && !empty($button['options']['placement'])) {
+                $placement = $button['options']['placement'];
+                if ($placement !== 'BOTTOM_CENTER' && $placement !== 'TOP_CENTER') {
+                    $button['options']['placement'] = 'BOTTOM_CENTER';
+                }
+            } else {
                 $button['options']['placement'] = 'BOTTOM_CENTER';
             }
         }
@@ -70,24 +75,33 @@ function cnb_admin_create_button() {
         $new_button = CnbAdminCloud::cnb_create_button( $cnb_cloud_notifications, $button );
 
         // redirect the user to the appropriate page
-        $tab = filter_input( INPUT_POST, 'tab', FILTER_SANITIZE_STRING );
+        $tab          = filter_input( INPUT_POST, 'tab', FILTER_SANITIZE_STRING );
         $transient_id = 'cnb-' . wp_generate_uuid4();
-        set_transient($transient_id, $cnb_cloud_notifications, HOUR_IN_SECONDS);
+        set_transient( $transient_id, $cnb_cloud_notifications, HOUR_IN_SECONDS );
+
+        if ($new_button instanceof WP_Error) {
+            $new_button_type = null;
+            $new_button_id = null;
+        } else {
+            $new_button_type = strtolower( $new_button->type );
+            $new_button_id = $new_button->id;
+        }
 
         // Create link
-        $url = admin_url('admin.php');
+        $url           = admin_url( 'admin.php' );
         $redirect_link =
             add_query_arg(
                 array(
-                    'page' => 'call-now-button',
+                    'page'   => 'call-now-button',
                     'action' => 'edit',
-                    'type' => strtolower($new_button->type),
-                    'id' => $new_button->id,
-                    'tid' => $transient_id,
-                    'tab' => $tab),
+                    'type'   => $new_button_type,
+                    'id'     => $new_button_id,
+                    'tid'    => $transient_id,
+                    'tab'    => $tab
+                ),
                 $url );
-        $redirect_url = esc_url_raw( $redirect_link );
-        wp_safe_redirect($redirect_url);
+        $redirect_url  = esc_url_raw( $redirect_link );
+        wp_safe_redirect( $redirect_url );
         exit;
     }
     else {
@@ -130,16 +144,22 @@ function cnb_admin_update_button() {
 
         // ensure the position is valid for FULL
         if (strtoupper($button['type']) === 'FULL') {
-            $placement = $button['options']['placement'];
-            if ($placement !== 'BOTTOM_CENTER' || $placement !== 'TOP_CENTER') {
+            if (!empty($button['options']) && !empty($button['options']['placement'])) {
+                $placement = $button['options']['placement'];
+                if ( $placement !== 'BOTTOM_CENTER' && $placement !== 'TOP_CENTER' ) {
+                    $button['options']['placement'] = 'BOTTOM_CENTER';
+                }
+            } else {
                 $button['options']['placement'] = 'BOTTOM_CENTER';
             }
         }
 
         // do the processing
         $processed_actions = array();
-        foreach($actions as $action) {
-            $processed_actions[] = cnb_admin_process_action( $action );
+        if (is_array($actions)) {
+            foreach ( $actions as $action ) {
+                $processed_actions[] = cnb_admin_process_action( $action );
+            }
         }
         $result = CnbAdminCloud::cnb_update_button_and_conditions( $button, $processed_actions, $conditions );
 
@@ -227,13 +247,13 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
         <?php } ?>
 
         <div class="cnb-button-name-field <?php if(!$hide_on_modal) { echo cnb_is_active_tab('basic_options'); } else { echo 'nav-tab-only'; } ?>">
-            <label for="cnb[name]"><input type="text" name="cnb[name]" id="cnb[name]" class="large-text" placeholder="Name your button" required="required" value="<?php esc_attr_e($button->name); ?>" /></label>
+            <label for="cnb[name]"><input type="text" name="cnb[name]" id="cnb[name]" class="large-text" placeholder="Button name" required="required" value="<?php esc_attr_e($button->name); ?>" /></label>
         </div>
 
-        <table class="form-table <?php if(!$hide_on_modal) { echo cnb_is_active_tab('basic_options'); } else { echo 'nav-tab-only'; } ?>">            
+        <table class="form-table <?php if(!$hide_on_modal) { echo cnb_is_active_tab('basic_options'); } else { echo 'nav-tab-only'; } ?>">
             <tr class="cnb_hide_on_modal">
-                <th scope="row">Button status:</th>
-                
+                <th scope="row">Button status</th>
+
                 <td class="activated">
                     <div class="cnb-radio-item">
                         <input id="cnb-disable" type="radio" name="cnb[active]" value="0" <?php checked(false, $button->active); ?> />
@@ -242,11 +262,11 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
                     <div class="cnb-radio-item">
                         <input id="cnb-enable" type="radio" name="cnb[active]" value="1" <?php checked(true, $button->active); ?> />
                         <label for="cnb-enable">Enabled</label>
-                    </div>                                           
+                    </div>
                 </td>
             </tr>
             <tr class="cnb_hide_on_modal cnb_advanced_view">
-                <th scope="row"><label for="cnb[domain]">Domain:</label></th>
+                <th scope="row"><label for="cnb[domain]">Domain</label></th>
                 <td>
                     <select name="cnb[domain]" id="cnb[domain]">
                         <?php
@@ -274,12 +294,12 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
                 if ($button->type === 'SINGLE') {
                     if (!empty($is_active_tab_basic_options)) {
                         // Create a dummy Action
-                        $action = new stdClass();
+                        $action = new CnbAction();
                         $action->id = 'new';
                         $action->actionType = '';
                         $action->actionValue = '';
                         $action->labelText = '';
-                        $action->properties = new stdClass();
+                        $action->properties = new CnbActionProperties();
 
                         if (sizeof($button->actions) > 0) {
                             $action = $button->actions[0];
@@ -298,39 +318,26 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
                 } ?>
             <?php if ($button_id === 'new') { ?>
                 <tr>
-                    <th scope="row">Type</th>
-                    <td></td>
+                    <th scope="row">Select button type</th>
+
                 </tr>
                 <tr>
-                    <th scope="row" colspan="2" class="cnb_type_selector">
-                        <div style="width:33.3%;float:left;text-align: center;<?php if ($button->type !== 'SINGLE') { ?>opacity: 0.25;<?php } ?>" class="cnb_type_selector_single"
-                             onclick="
-                 jQuery('#cnb_type').val('single');
-                 jQuery('.cnb_type_selector_multi').animate({opacity: 0.25});
-                 jQuery('.cnb_type_selector_full').animate({opacity: 0.25});
-                 jQuery(this).animate({opacity: 1});"
-                        >
+                    <td scope="row" colspan="2" class="cnb_type_selector">
+                      <div class="cnb-flexbox">
+                        <div class="cnb_type_selector_item cnb_type_selector_single cnb_type_selector_active" data-cnb-selection="single">
                             <img style="max-width:100%;" alt="Choose a Single button type" src="<?php echo $cnb_single_image ?>">
+                            <div style="text-align:center">Single button</div>
                         </div>
-                        <div style="width:33.3%;float:left;text-align: center;<?php if ($button->type !== 'MULTI') { ?>opacity: 0.25;<?php } ?>" class="cnb_type_selector_multi"
-                             onclick="
-                 jQuery('#cnb_type').val('multi');
-                 jQuery('.cnb_type_selector_single').animate({opacity: 0.25});
-                 jQuery('.cnb_type_selector_full').animate({opacity: 0.25});
-                 jQuery(this).animate({opacity: 1});"
-                        >
-                            <img style="max-width:100%;" alt="Choose a Multi button type" src="<?php echo $cnb_multi_image ?>">
+                        <div class="cnb_type_selector_item cnb_type_selector_multi" data-cnb-selection="multi">
+                            <img style="max-width:100%;" alt="Choose a Multibutton type" src="<?php echo $cnb_multi_image ?>">
+                            <div style="text-align:center">Multibutton</div>
                         </div>
-                        <div style="width:33.3%;float:left;text-align: center;<?php if ($button->type !== 'FULL') { ?>opacity: 0.25;<?php } ?>" class="cnb_type_selector_full"
-                             onclick="
-                 jQuery('#cnb_type').val('full');
-                 jQuery('.cnb_type_selector_single').animate({opacity: 0.25});
-                 jQuery('.cnb_type_selector_multi').animate({opacity: 0.25});
-                 jQuery(this).animate({opacity: 1});"
-                        >
+                        <div class="cnb_type_selector_item cnb_type_selector_full" data-cnb-selection="full">
                             <img style="max-width:100%;" alt="Choose a Full button type" src="<?php echo $cnb_full_image ?>">
+                            <div style="text-align:center">Buttonbar</div>
                         </div>
-                    </th>
+                      </div>
+                    </td>
                 </tr>
             <?php } ?>
         </table>
@@ -338,7 +345,7 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
             <?php if ($button->type === 'FULL') { ?>
                 <tr>
                     <th colspan="2">
-                        <h2>Colors for the Button bar are defined via the Actions.</h2>
+                        <h2>Colors for the Buttonbar are defined via the Actions.</h2>
                         <input name="cnb[options][iconBackgroundColor]" type="hidden" value="<?php esc_attr_e($button->options->iconBackgroundColor); ?>" />
                         <input name="cnb[options][iconColor]" type="hidden" value="<?php esc_attr_e($button->options->iconColor); ?>" />
                     </th>
@@ -349,7 +356,7 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
                     <td></td>
                 </tr>
                 <tr>
-                    <th scope="row"><label for="cnb[options][iconBackgroundColor]">Background color:</label></th>
+                    <th scope="row"><label for="cnb[options][iconBackgroundColor]">Background color</label></th>
                     <td>
                         <input name="cnb[options][iconBackgroundColor]" id="cnb[options][iconBackgroundColor]" type="text" value="<?php esc_attr_e($button->options->iconBackgroundColor); ?>"
                                class="cnb-iconcolor-field" data-default-color="#009900"/>
@@ -359,7 +366,7 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
                     </td>
                 </tr>
                 <tr>
-                    <th scope="row"><label for="cnb[options][iconColor]">Icon color:</label></th>
+                    <th scope="row"><label for="cnb[options][iconColor]">Icon color</label></th>
                     <td>
                         <input name="cnb[options][iconColor]" id="cnb[options][iconColor]" type="text" value="<?php esc_attr_e($button->options->iconColor); ?>"
                                class="cnb-iconcolor-field" data-default-color="#FFFFFF"/>
@@ -370,7 +377,7 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
                 </tr>
             <?php } ?>
             <tr>
-                <th scope="row">Position: <a
+                <th scope="row">Position <a
                         href="<?php echo CNB_SUPPORT; ?>button-position/<?php cnb_utm_params("question-mark", "button-position"); ?>"
                         target="_blank" class="cnb-nounderscore">
                         <span class="dashicons dashicons-editor-help"></span>
@@ -456,7 +463,8 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
             <?php } else { ?>
                 <?php foreach ($button->conditions as $condition) { ?>
                 <tr class="appearance" id="cnb_condition_<?php esc_attr_e($condition->id) ?>">
-                    <th scope="row"><label for="condition[<?php esc_attr_e($condition->id) ?>][filterType]">Condition:<div class="cnb_font_normal cnb_font_90">ID: <code class="cnb_font_90"><?php esc_html_e($condition->id) ?></code></div></label></th>
+                    <th scope="row"><label for="condition[<?php esc_attr_e($condition->id) ?>][filterType]">Condition
+                            <div class="cnb_font_normal cnb_font_90 cnb_advanced_view">ID: <code class="cnb_font_90"><?php esc_html_e($condition->id) ?></code></div></label></th>
                         <td>
                         <input type="hidden" name="condition[<?php esc_attr_e($condition->id) ?>][id]" value="<?php esc_attr_e($condition->id) ?>" />
                         <input type="hidden" name="condition[<?php esc_attr_e($condition->id) ?>][conditionType]" value="<?php esc_attr_e($condition->conditionType) ?>" />
@@ -494,7 +502,7 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
             <tr id="cnb_form_table_add_condition">
                 <th></th>
                 <td>
-                    
+
                 </td>
             </tr>
             </tbody>
@@ -506,14 +514,14 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
     <?php
 }
 
+/**
+ * Main entrypoint, used by `call-now-button.php`.
+ */
 function cnb_admin_page_edit_render() {
-    global $cnb_options, $cnb_settings;
-
-    $cnb_notices = cnb_get_notices();
-    $cnb_changelog = cnb_get_changelog();
+    global $cnb_options;
 
     $button_id = cnb_get_button_id();
-    $button = new stdClass();
+    $button = new CnbButton();
 
     // Get the various supported domains
     $default_domain = CnbAppRemote::cnb_remote_get_wp_domain();
@@ -529,41 +537,32 @@ function cnb_admin_page_edit_render() {
     }
 
     // Set some sane defaults
-    if (!isset($button->options)) $button->options = new stdClass();
-    $button->options->iconBackgroundColor = !empty($button->options->iconBackgroundColor)
-        ? $button->options->iconBackgroundColor
-        : '#009900';
-    $button->options->iconColor = !empty($button->options->iconColor)
-        ? $button->options->iconColor
-        : '#FFFFFF';
-    $button->options->placement = !empty($button->options->placement)
-        ? $button->options->placement
-        : ($button->type === 'FULL' ? 'BOTTOM_CENTER' : 'BOTTOM_RIGHT');
+    CnbButton::setSaneDefault($button);
 
     // Create options
     $options = array();
     $options['advanced_view'] = $cnb_options['advanced_view'];
 
-    add_action('cnb_header', function() use($button) {
+    add_action('cnb_header_name', function() use($button) {
         cnb_add_header_button_edit($button);
     });
+
+    do_action('cnb_header');
     ?>
 
-    <div class="wrap">
-        <?php cnb_admin_header($cnb_options, $cnb_settings, $cnb_notices, $cnb_changelog) ?>
-        <h2 class="nav-tab-wrapper">
-            <a href="<?php echo cnb_create_tab_url($button, 'basic_options') ?>"
-               class="nav-tab <?php echo cnb_is_active_tab('basic_options') ?>">Basics</a>
-            <?php if ($button_id !== 'new') { ?>
-                <a href="<?php echo cnb_create_tab_url($button, 'extra_options') ?>"
-                   class="nav-tab <?php echo cnb_is_active_tab('extra_options') ?>">Presentation</a>
-                <a href="<?php echo cnb_create_tab_url($button, 'visibility') ?>"
-                   class="nav-tab <?php echo cnb_is_active_tab('visibility') ?>">Visibility</a>
-            <?php } else { ?>
-                <a class="nav-tab"><i>Additional options available after saving</i></a>
-            <?php } ?>
-        </h2>
-        <?php cnb_button_edit_form($button_id, $button, $default_domain, $options) ?>
-        <?php cnb_admin_footer() ?>
-    </div>
-<?php }
+    <h2 class="nav-tab-wrapper">
+        <a href="<?php echo cnb_create_tab_url_button($button, 'basic_options') ?>"
+           class="nav-tab <?php echo cnb_is_active_tab('basic_options') ?>">Basics</a>
+        <?php if ($button_id !== 'new') { ?>
+            <a href="<?php echo cnb_create_tab_url_button($button, 'extra_options') ?>"
+               class="nav-tab <?php echo cnb_is_active_tab('extra_options') ?>">Presentation</a>
+            <a href="<?php echo cnb_create_tab_url_button($button, 'visibility') ?>"
+               class="nav-tab <?php echo cnb_is_active_tab('visibility') ?>">Visibility</a>
+        <?php } else { ?>
+            <a class="nav-tab"><i>Additional options available after saving</i></a>
+        <?php } ?>
+    </h2>
+    <?php
+    cnb_button_edit_form($button_id, $button, $default_domain, $options);
+    do_action('cnb_footer');
+}

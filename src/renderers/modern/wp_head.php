@@ -27,9 +27,6 @@ function cnb_head() {
         $ButtonExtra = "body {padding-" . $cnb_top_or_bottom . ":60px;}#callnowbutton img {transform: scale(" . esc_html($cnb_options['zoom']) . ");}";
         if ($cnb_has_text) {
             $cnb_button_appearance .= "text-align:center;color:#fff; font-weight:600; font-size:120%;  overflow: hidden;";
-            if (isset($cnb_options['hideIcon']) && $cnb_options['hideIcon'] == 1) {
-                $cnb_button_appearance .= 'padding-right:20px;';
-            }
         }
     } else {
         $cnb_button_appearance = $cnb_button_shape . $cnb_button_positions[$cnb_options['appearance']];
@@ -47,7 +44,7 @@ function cnb_head() {
         $circularButtonTextCSS = "";
     }
 
-    $cnb_button_css = $cnb_button_css . "<style>";
+    $cnb_button_css = $cnb_button_css . '<style data-cnb-version="' . CNB_VERSION . '">';
     $cnb_button_css .= "#callnowbutton {display:none;} @media screen and (max-width:650px){#callnowbutton {display:block; position:fixed; text-decoration:none; z-index:" . zindex($cnb_options['z-index']) . ";";
     $cnb_button_css .= $cnb_button_appearance;
     if ($cnb_is_full_width) {

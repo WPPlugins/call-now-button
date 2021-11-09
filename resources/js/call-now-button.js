@@ -69,14 +69,21 @@ function cnb_hide_on_show_always() {
 	return false;
 }
 
+/**
+ * Disable the Cloud inputs when it is disabled (but only on the settings screen,
+ * where that checkbox is actually visible)
+ */
 function cnb_disable_api_key_when_cloud_hosting_is_disabled() {
-	jQuery('.when-cloud-enabled :input').prop('disabled', !jQuery('#cloud_enabled').is(':checked'));
+	const ele = jQuery('#cnb_cloud_enabled');
+	if (ele.length) {
+		jQuery('.when-cloud-enabled :input').prop('disabled', !ele.is(':checked'));
+	}
 }
 
 let cnb_add_condition_counter = 0;
 function cnb_add_condition() {
 	let template = `
-		<th scope="row">Condition: <div class="cnb_font_normal cnb_font_90">new/unsaved</div></th>
+		<th scope="row">Condition <div class="cnb_font_normal cnb_font_90">new/unsaved</div></th>
 		<td>
 			<input type="hidden" name="condition[${cnb_add_condition_counter}][id]" value="" />
 			<input type="hidden" name="condition[${cnb_add_condition_counter}][conditionType]" value="URL" />
@@ -267,6 +274,117 @@ function cnb_strip_beta_from_referrer() {
 	}
 }
 
+function cnb_delete_action() {
+	jQuery('.cnb-button-edit-action-table tbody[data-wp-lists="list:cnb_list_action"]#the-list span.delete a[data-ajax="true"]').click(function(){
+		// Prep data
+		const id = jQuery(this).data('id');
+		const bid = jQuery(this).data('bid');
+		const data = {
+			'action': 'cnb_delete_action',
+			'id': id,
+			'bid': bid,
+			'_ajax_nonce': jQuery(this).data('wpnonce'),
+		};
+
+		// Send remove request
+		jQuery.post(ajaxurl, data);
+
+		// Remove container
+		const action_row = jQuery(this).closest('tr');
+		jQuery(action_row).css("background-color", "#ff726f");
+		jQuery(action_row).fadeOut(function() {
+			jQuery(action_row).css("background-color", "");
+			jQuery(action_row).remove();
+
+			// Special case: if this is the last item, show a "no items" row
+			const remaining_items = jQuery('#the-list tr').length;
+			if (!remaining_items) {
+				// Add row
+				jQuery('#the-list').html('<tr class="no-items"><td class="colspanchange" colspan="3">This button has no actions yet. Let\'s add one!</td></tr>');
+			}
+		});
+
+		return false;
+	});
+}
+
+/**
+ * function for the button type selection in the New button modal
+ */
+function cnb_button_overview_modal() {
+	jQuery(".cnb_type_selector_item").click(function(){
+		jQuery(".cnb_type_selector_item").removeClass('cnb_type_selector_active');
+		jQuery(this).addClass("cnb_type_selector_active");
+		var cnbType = jQuery(this).attr("data-cnb-selection");
+		jQuery('#cnb_type').val(cnbType);
+	});
+}
+
+/**
+ * function for the currency selector on the Upgrade page
+ */
+function cnb_domain_upgrade_currency() {
+	jQuery(".cnb-currency-select").click(function(){
+		jQuery(".cnb-currency-select").removeClass('nav-tab-active');
+		jQuery(".currency-box").removeClass('currency-box-active');
+		jQuery(this).addClass("nav-tab-active");
+		var currencyType = jQuery(this).attr("data-cnb-currency");
+		var currencySelector = 'currency-box-' + currencyType;
+		jQuery('.' + currencySelector).addClass('currency-box-active');
+	});
+}
+
+
+/**
+ * Request a Stripe Checkout Session ID for a given domain and a selected plan
+ *
+ * Used on the Domain upgrade page.
+ * @param planId
+ */
+function cnb_get_checkout(planId) {
+	const data = {
+		'action': 'cnb_get_checkout',
+		'planId': planId,
+		'domainId': jQuery('#cnb_domain_id').val()
+	};
+	const cnb_notice = jQuery('.cnb-message');
+
+	cnb_notice.hide();
+	jQuery('.cnb-error-message').text('Processing your request, please wait...');
+	cnb_notice.addClass('notice notice-success');
+	cnb_notice.removeClass('notice-warning');
+	cnb_notice.show();
+
+	console.log(cnb_notice);
+
+	jQuery.post(ajaxurl, data, function(response) {
+		cnb_goto_checkout(response)
+	});
+}
+
+/**
+ * The callback function once an API response for a Stripe Checkout Session ID is received.
+ * @param response
+ */
+function cnb_goto_checkout(response) {
+	const cnb_notice = jQuery('.cnb-message');
+
+	if (response.status === 'success') {
+		jQuery('.cnb-error-message').text('Redirecting you...');
+		cnb_notice.addClass('notice notice-success');
+		cnb_notice.removeClass('notice-warning');
+		cnb_notice.show();
+
+		stripe.redirectToCheckout({sessionId: response.message});
+	}
+	if (response.status === 'error') {
+		jQuery('.cnb-error-message').text(response.message);
+		cnb_notice.addClass('notice notice-warning');
+		cnb_notice.removeClass('notice-success');
+		cnb_notice.show();
+	}
+}
+
 jQuery( document ).ready(function() {
 	cnb_setup_colors();
 	cnb_setup_sliders();
@@ -285,4 +403,8 @@ jQuery( document ).ready(function() {
 	if (typeof show_advanced_view_only_set !== 'undefined' && show_advanced_view_only_set && show_advanced_view_only_set === 1) {
 		show_advanced_view_only()
 	}
+
+	cnb_delete_action();
+	cnb_button_overview_modal();
+	cnb_domain_upgrade_currency();
 });

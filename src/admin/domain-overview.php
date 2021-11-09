@@ -6,6 +6,8 @@ require_once dirname( __FILE__ ) . '/api/CnbAdminCloud.php';
 require_once dirname( __FILE__ ) . '/partials/admin-functions.php';
 require_once dirname( __FILE__ ) . '/partials/admin-header.php';
 require_once dirname( __FILE__ ) . '/partials/admin-footer.php';
+require_once dirname( __FILE__ ) . '/domain-edit.php';
+require_once dirname( __FILE__ ) . '/domain-upgrade.php';
 
 if(!class_exists('WP_List_Table')) {
     require_once( ABSPATH . 'wp-admin/includes/class-wp-list-table.php' );
@@ -13,6 +15,26 @@ if(!class_exists('WP_List_Table')) {
 
 function cnb_add_header_domain_overview() {
     echo 'Domains ';
+}
+
+function cnb_add_new_domain_action() {
+// Only add the "Add new" action in the overview part
+    $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
+    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
+    if ($id === null || ($action != 'new' && $action != 'edit')) {
+        // Create link
+        $url = admin_url('admin.php');
+        $new_link =
+            add_query_arg(
+                array(
+                    'page' => 'call-now-button-domains',
+                    'action' => 'new',
+                    'id' => 'new'),
+                $url);
+        $new_url = esc_url($new_link);
+
+        echo '<a href="' . $new_url . '" class="page-title-action">Add New</a>';
+    }
 }
 
 class Cnb_Domain_List_Table extends WP_List_Table {
@@ -122,8 +144,6 @@ class Cnb_Domain_List_Table extends WP_List_Table {
                         return 'Free';
                     case 'PRO':
                         return 'Pro';
-                    case 'PROPLUS':
-                        return 'Pro+';
                     default:
                         return esc_html($item[$column_name]);
                 }
@@ -186,7 +206,8 @@ class Cnb_Domain_List_Table extends WP_List_Table {
      * Custom action for `cb` columns (checkboxes)
      *
      * @param array|object $item
-     * @return string|void
+     *
+     * @return string
      */
     function column_cb($item) {
         return sprintf(
@@ -217,8 +238,8 @@ class Cnb_Domain_List_Table extends WP_List_Table {
         $delete_url = esc_url( $delete_link );
         $actions['delete'] = '<a href="'.$delete_url.'">Delete</a>';
 
-        // If the type is not PRO+, offer an upgrade
-        if ($item['type'] !== 'PROPLUS') {
+        // If the type is not PRO, offer an upgrade
+        if ($item['type'] !== 'PRO') {
             $upgrade_link =
                 add_query_arg( array(
                     'page'   => 'call-now-button-domains',
@@ -232,7 +253,7 @@ class Cnb_Domain_List_Table extends WP_List_Table {
 
         return sprintf(
             '%1$s %2$s',
-            '<a href="'.$edit_url.'">'.esc_html($item['name']) . '</a>',
+            '<strong><a class="row-title" href="'.$edit_url.'">'.esc_html($item['name']) . '</a></strong>',
             $this->row_actions($actions)
         );
     }
@@ -256,31 +277,34 @@ class Cnb_Domain_List_Table extends WP_List_Table {
                             $domain = array('id' => $domainId);
                             CnbAppRemote::cnb_remote_delete_domain( $domain );
                         }
-                        echo '<div class="notice-success notice"><p>' . count($domainIds) . ' Domain(s) deleted</p></div>';
+                        $notice = new CnbNotice('success', count($domainIds) . ' Domain(s) deleted');
+                        CnbAdminNotices::get_instance()->renderNotice($notice);
                         break;
                 }
             }
         }
     }
+
+    function no_items() {
+        _e( 'No domains found.' );
+    }
 }
 
-function cnb_after_header() {
-// Only add the "Add new" action in the overview part
-    $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
-    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
-    if ($id === null || ($action != 'new' && $action != 'edit')) {
-        // Create link
-        $url = admin_url('admin.php');
-        $new_link =
-            add_query_arg(
-                array(
-                    'page' => 'call-now-button-domains',
-                    'action' => 'new',
-                    'id' => 'new'),
-                $url);
-        $new_url = esc_url($new_link);
+function cnb_delete_domain() {
+    if (isset($_REQUEST['_wpnonce']) && !empty($_REQUEST['_wpnonce'])) {
+        $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
+        $nonce = filter_input(INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING);
+        $action = 'cnb_delete_domain';
 
-        echo '<a href="' . $new_url . '" class="page-title-action">Add New</a>';
+        if (wp_verify_nonce($nonce, $action)) {
+            $adminNotices = CnbAdminNotices::get_instance();
+
+            $cnb_cloud_notifications = array();
+            CnbAdminCloud::cnb_delete_domain( $cnb_cloud_notifications, $id );
+            foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
+                $adminNotices->renderNotice($cnb_cloud_notification);
+            }
+        }
     }
 }
 
@@ -289,64 +313,45 @@ function cnb_after_header() {
  */
 function cnb_admin_page_domain_overview_render() {
     $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
-    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
     if ($id === null) {
         cnb_admin_page_domain_overview_render_list();
-    } else {
-        switch ($action) {
-            case 'new':
-            case 'edit':
-                require_once dirname( __FILE__ ) . "/domain-edit.php";
-                cnb_admin_page_domain_edit_render();
-                break;
-            case 'upgrade':
-                require_once dirname( __FILE__ ) . "/domain-upgrade.php";
-                cnb_admin_page_domain_upgrade_render();
-                break;
-            case 'delete':
-                if (isset($_REQUEST['_wpnonce']) && !empty($_REQUEST['_wpnonce'])) {
-                    $nonce = filter_input(INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING);
-                    $action = 'cnb_delete_domain';
+        return;
+    }
 
-                    if (wp_verify_nonce($nonce, $action)) {
-                        $cnb_cloud_notifications = array();
-                        CnbAdminCloud::cnb_delete_domain( $cnb_cloud_notifications, $id );
-                        foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
-                            echo $cnb_cloud_notification;
-                        }
-                        cnb_admin_page_domain_overview_render_list();
-                    }
-                }
-                break;
-        }
+    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
+    switch ($action) {
+        case 'new':
+        case 'edit':
+            cnb_admin_page_domain_edit_render();
+            break;
+        case 'upgrade':
+            cnb_admin_page_domain_upgrade_render();
+            break;
+        case 'delete':
+            cnb_delete_domain();
+            cnb_admin_page_domain_overview_render_list();
+            break;
     }
 }
 
 function cnb_admin_page_domain_overview_render_list() {
-    global $cnb_options, $cnb_settings;
-
-    $cnb_notices = cnb_get_notices();
-    $cnb_changelog = cnb_get_changelog();
-
+    //Prepare Table of elements
     $wp_list_table = new Cnb_Domain_List_Table();
     $data = $wp_list_table->prepare_items();
 
-    if ($data instanceof WP_Error) {
-        $cnb_notices[] = cnb_admin_header_get_cloud_error($data);
-    } else {
-        add_action('cnb_header', 'cnb_add_header_domain_overview');
-        add_action('cnb_after_header', 'cnb_after_header');
-    }
+    add_action('cnb_header_name', 'cnb_add_header_domain_overview');
 
-    echo '<div class="wrap">';
-    cnb_admin_header($cnb_options, $cnb_settings, $cnb_notices, $cnb_changelog);
+    if ($data instanceof WP_Error) {
+        cnb_api_key_invalid_notice($data);
+    } else {
+        add_action('cnb_after_header', 'cnb_add_new_domain_action');
+    }
+    do_action('cnb_header');
 
     echo '<form id="wp_list_event" method="post">';
-    //Prepare Table of elements
 
     //Table of elements
     $wp_list_table->display();
     echo '</form>';
-    cnb_admin_footer();
-    echo '</div>';
+    do_action('cnb_footer');
 }

@@ -42,21 +42,135 @@ class CnbGet {
     }
 }
 
+class CnbAppRemoteHelper {
+
+    private function cnb_remote_cleanup_properties( $array ) {
+        return empty( $array['properties'] ) || ! is_array( $array['properties'] ) ? null : $array['properties'];
+    }
+
+    public function convertAction($action) {
+        $schedule = null;
+        if (isset($action['schedule'])) {
+            $schedule = array(
+                'showAlways'   => isset( $action['schedule']['showAlways'] ) ? $action['schedule']['showAlways'] : true,
+                'daysOfWeek'   => isset( $action['schedule']['daysOfWeek'] ) ? $action['schedule']['daysOfWeek'] : array(),
+                'start'        => isset( $action['schedule']['start'] ) ? $action['schedule']['start'] : null,
+                'stop'         => isset( $action['schedule']['stop'] ) ? $action['schedule']['stop'] : null,
+                'timezone'     => isset( $action['schedule']['timezone'] ) ? $action['schedule']['timezone'] : null,
+                'outsideHours' => isset( $action['schedule']['outsideHours'] ) ? $action['schedule']['outsideHours'] : false,
+            );
+        }
+
+        return array(
+            'actionType'      => !empty( $action['actionType'] ) ? $action['actionType'] : 'PHONE',
+            'actionValue'     => $action['actionValue'],
+            'schedule'        => $schedule,
+            'backgroundColor' => !empty( $action['backgroundColor'] ) ? $action['backgroundColor'] : '#009900',
+            'iconColor'       => !empty( $action['iconColor'] ) ? $action['iconColor'] : '#ffffff',
+            // phpcs:ignore
+            'iconEnabled'     => isset( $action['iconEnabled'] ) ? boolval( $action['iconEnabled'] ) : false,
+            'labelText'       => isset($action['labelText']) ? $action['labelText'] : null,
+//            'iconText'        => isset($action['iconText']) ? $action['iconText'] : null,
+            'iconText'        => cnb_actiontype_to_icontext($action['actionType']),
+            'properties'      => self::cnb_remote_cleanup_properties($action)
+        );
+    }
+
+    public function convertButton($button, $actions=null, $conditions=null) {
+        if ($actions != null) {
+            $button['actions'] = is_array( $actions ) ? cnb_array_column( $actions, 'id' ) : array();
+        } else if (isset($button['actions']) && $button['actions'] != null) {
+            $button['actions'] = is_array( $button['actions'] ) ? cnb_array_column( $button['actions'], 'id' ) : array();
+        }
+
+        if ($conditions != null) {
+            $button['conditions'] = is_array( $conditions ) ? cnb_array_column( $conditions, 'id' ) : array();
+        } else if (isset($button['conditions']) && $button['conditions'] != null) {
+            $button['conditions'] = is_array( $button['conditions'] ) ? cnb_array_column( $button['conditions'], 'id' ) : array();
+        }
+
+        if (!isset($button['id'])) {
+            $button['id'] = null;
+        }
+
+        return array(
+            'id'         => $button['id'],
+            // phpcs:ignore
+            'active'     => isset( $button['active'] ) ? boolval( $button['active'] ) : false,
+            'name'       => ! empty( $button['name'] ) ? $button['name'] : 'Button created via Wordpress plugin',
+            'domain'     => $button['domain'],
+            'actions'    => isset( $button['actions'] ) && is_array( $button['actions'] ) ? $button['actions'] : array(),
+            'conditions' => isset( $button['conditions'] ) && is_array( $button['conditions'] ) ? $button['conditions'] : array(),
+            'type'       => $button['type'],
+            'options'    => $button['options']
+        );
+    }
+
+    public function convertDomain($domain) {
+        return array(
+            'name'               => $domain['name'],
+            'timezone'           => $domain['timezone'],
+            'trackGA'            => $domain['trackGA'],
+            'trackConversion'    => $domain['trackConversion'],
+            'renew'              => $domain['renew'],
+            'properties'         => self::cnb_remote_cleanup_properties( $domain )
+        );
+    }
+
+    public function convertCondition($condition) {
+        return array(
+            'id'            => isset($condition['id']) ? $condition['id'] : null,
+            'conditionType' => $condition['conditionType'],
+            'filterType'    => $condition['filterType'],
+            'matchType'     => $condition['matchType'],
+            'matchValue'    => $condition['matchValue'],
+        );
+    }
+
+    public function convertApiKey($apikey) {
+        return array(
+            'name' => $apikey['name'],
+        );
+    }
+}
+
 class CnbAppRemote {
 
     /**
+     * By creating a proxy method, we can easily stub this for testing
+     *
+     * @return string Site URL link with optional path appended.
+     */
+    function get_site_url() {
+        return \get_site_url();
+    }
+    /**
      * Return a cleaned up version of the Site URL.
      *
-     * Removes protocol and port
+     * Removes protocol, port and path (and lowercases it)
      *
      * Example:
-     * https://www.testdomain.com:8080 becomes www.testdomain.com
+     * https://www.TestDomain.com:8080/test becomes www.testdomain.com
      *
      * @return string
      */
-    public static function cnb_clean_site_url() {
-        return preg_replace( '/:[0-9]+/', '',
-            preg_replace( '/.*\/\//', '', get_site_url(), 1 ), 1 );
+    public function cnb_clean_site_url() {
+        $siteUrl = $this->get_site_url();
+
+        $url = parse_url($siteUrl, PHP_URL_HOST);
+        if ($url) {
+            return strtolower($url);
+        }
+
+        // Fallback behavior
+        // Order:
+        // 1: Strip everything after // (so to remove a potential protocol like http(s)://
+        // 2: Strip the port if found, via :1234
+        // 3: Strip everything after /, so that "example.org/test" becomes "example.org"
+
+        return strtolower(preg_replace( '/\/.*/', '',
+            preg_replace( '/:[0-9]+/', '',
+            preg_replace( '/.*\/\//', '', $siteUrl, 1 ), 1 ), 1 ));
     }
 
     /**
@@ -147,8 +261,8 @@ class CnbAppRemote {
      *
      * Includes Trace support
      *
-     * @param $url
-     * @param $parsed_args
+     * @param $url string
+     * @param $parsed_args array
      *
      * @return array|WP_Error
      */
@@ -167,8 +281,8 @@ class CnbAppRemote {
      *
      * This is inspired by https://developer.wordpress.org/reference/functions/wp_remote_post/
      *
-     * @param $url
-     * @param array $args
+     * @param $url string
+     * @param $args array
      *
      * @return array|WP_Error
      */
@@ -184,8 +298,8 @@ class CnbAppRemote {
      *
      * This is inspired by https://developer.wordpress.org/reference/functions/wp_remote_post/
      *
-     * @param $url
-     * @param array $args
+     * @param $url string
+     * @param $args array
      *
      * @return array|WP_Error
      */
@@ -230,7 +344,7 @@ class CnbAppRemote {
         return self::cnb_remote_handle_response( $response );
     }
 
-    public static function cnb_remote_post( $rest_endpoint, $body ) {
+    public static function cnb_remote_post( $rest_endpoint, $body = null ) {
         $args = self::cnb_remote_get_args();
         if ( $args instanceof WP_Error ) {
             return $args;
@@ -276,7 +390,8 @@ class CnbAppRemote {
      * @return mixed|WP_Error
      */
     public static function cnb_remote_get_wp_domain() {
-        $rest_endpoint = '/v1/domain/byName/' . self::cnb_clean_site_url();
+        $cnbAppRemote = new CnbAppRemote();
+        $rest_endpoint = '/v1/domain/byName/' . $cnbAppRemote->cnb_clean_site_url();
 
         return self::cnb_remote_get( $rest_endpoint );
     }
@@ -330,7 +445,7 @@ class CnbAppRemote {
     }
 
     public static function cnb_remote_get_conditions() {
-        $rest_endpoint = '/v1/condition/';
+        $rest_endpoint = '/v1/condition';
 
         return self::cnb_remote_get( $rest_endpoint );
     }
@@ -446,30 +561,8 @@ class CnbAppRemote {
             return new WP_Error( 'CNB_ACTION_ID_MISSING', 'actionId expected, but not found' );
         }
 
-        $schedule = null;
-        if (isset($action['schedule'])) {
-            $schedule = array(
-                'showAlways'   => $action['schedule']['showAlways'],
-                'daysOfWeek'   => isset( $action['schedule']['daysOfWeek'] ) ? $action['schedule']['daysOfWeek'] : array(),
-                'start'        => $action['schedule']['start'],
-                'stop'         => $action['schedule']['stop'],
-                'timezone'     => $action['schedule']['timezone'],
-                'outsideHours' => isset( $action['schedule']['outsideHours'] ) ? $action['schedule']['outsideHours'] : false,
-            );
-        }
-        $body = array(
-            'actionType'      => $action['actionType'],
-            'actionValue'     => $action['actionValue'],
-            'schedule'        => $schedule,
-            'backgroundColor' => isset( $action['color'] ) ? $action['color'] : '#009900',
-            'iconColor'       => $action['iconColor'],
-            // phpcs:ignore
-            'iconEnabled'     => isset( $action['iconEnabled'] ) ? boolval( $action['iconEnabled'] ) : false,
-            'labelText'       => $action['labelText'],
-//            'iconText'        => !empty($action['iconText']) ? $action['iconText'] : cnb_actiontype_to_icontext($action['actionType']),
-            'iconText'        => cnb_actiontype_to_icontext($action['actionType']),
-            'properties'      => ! empty( $action['properties'] ) ? $action['properties'] : null,
-        );
+        $helper = new CnbAppRemoteHelper();
+        $body = $helper->convertAction($action);
 
         $rest_endpoint = '/v1/action/' . $actionId;
 
@@ -492,23 +585,10 @@ class CnbAppRemote {
             return new WP_Error( 'CNB_BUTTON_ID_MISSING', 'buttonId expected, but not found' );
         }
 
-        $body = array(
-            'id'         => $button['id'],
-            // phpcs:ignore
-            'active'     => boolval( $button['active'] ),
-            'name'       => ! empty( $button['name'] ) ? $button['name'] : 'Button created via Wordpress plugin',
-            'domain'     => $button['domain'],
-            'actions'    => is_array( $actions ) ? cnb_array_column( $actions, 'id' ) : array(),
-            'conditions' => is_array( $conditions ) ? cnb_array_column( $conditions, 'id' ) : array(),
-            'type'       => $button['type'],
-            'options'    => $button['options']
-        );
+        $helper = new CnbAppRemoteHelper();
+        $body = $helper->convertButton($button, $actions, $conditions);
 
         return self::cnb_remote_update_button( $body );
-    }
-
-    public static function cnb_remote_cleanup_properties( $array ) {
-        return empty( $array['properties'] ) || ! is_array( $array['properties'] ) ? null : $array['properties'];
     }
 
     public static function cnb_remote_create_domain( $domain ) {
@@ -517,14 +597,9 @@ class CnbAppRemote {
         if ( $domainId ) {
             return new WP_Error( 'CNB_DOMAIN_ID_FOUND', 'no domainId expected, but one was given' );
         }
-        $body = array(
-            'name'               => $domain['name'],
-            'timezone'           => $domain['timezone'],
-            'trackGA'            => $domain['trackGA'],
-            'trackConversion'    => $domain['trackConversion'],
-            'renew'              => $domain['renew'],
-            'properties'         => self::cnb_remote_cleanup_properties( $domain )
-        );
+
+        $helper = new CnbAppRemoteHelper();
+        $body = $helper->convertDomain($domain);
 
         $rest_endpoint = '/v1/domain';
 
@@ -534,7 +609,7 @@ class CnbAppRemote {
     /**
      * @param $button array Single Button object
      *
-     * @return mixed|WP_Error
+     * @return CnbButton|WP_Error
      */
     public static function cnb_remote_create_button( $button ) {
         $buttonId = isset($button['id']) && $button['id'];
@@ -543,16 +618,8 @@ class CnbAppRemote {
             return new WP_Error( 'CNB_BUTTON_ID_FOUND', 'no buttonId expected, but one was given' );
         }
 
-        $body = array(
-            'name'       => ! empty( $button['name'] ) ? $button['name'] : 'Button created via Wordpress plugin',
-            'domain'     => $button['domain'],
-            // phpcs:ignore
-            'active'     => isset( $button['active'] ) ? boolval( $button['active'] ) : false,
-            'actions'    => isset( $button['actions'] ) && is_array( $button['actions'] ) ? cnb_array_column( $button['actions'], 'id' ) : array(),
-            'conditions' => isset( $button['conditions'] ) && is_array( $button['conditions'] ) ? cnb_array_column( $button['conditions'], 'id' ) : array(),
-            'type'       => $button['type'],
-            'options'    => $button['options']
-        );
+        $helper = new CnbAppRemoteHelper();
+        $body = $helper->convertButton($button);
 
         $rest_endpoint = '/v1/button';
 
@@ -566,26 +633,8 @@ class CnbAppRemote {
             return new WP_Error( 'CNB_ACTION_ID_FOUND', 'no actionId expected, but one was given' );
         }
 
-        $body = array(
-            'actionType'      => ! empty( $action['actionType'] ) ? $action['actionType'] : 'PHONE',
-            'actionValue'     => $action['actionValue'],
-            'schedule'        => array(
-                'showAlways'   => $action['schedule']['showAlways'],
-                'daysOfWeek'   => isset( $action['schedule']['daysOfWeek'] ) ? $action['schedule']['daysOfWeek'] : null,
-                'start'        => isset($action['schedule']['start']) ? $action['schedule']['start'] : null,
-                'stop'         => isset($action['schedule']['stop']) ? $action['schedule']['stop'] : null,
-                'timezone'     => isset( $action['schedule']['timezone'] ) ? $action['schedule']['timezone'] : null,
-                'outsideHours' => isset( $action['schedule']['outsideHours'] ) ? $action['schedule']['outsideHours'] : null,
-            ),
-            'backgroundColor' => ! empty( $action['backgroundColor'] ) ? $action['backgroundColor'] : '#009900',
-            'iconColor'       => ! empty( $action['iconcolor'] ) ? $action['iconcolor'] : '#ffffff',
-            // phpcs:ignore
-            'iconEnabled'     => isset( $action['iconEnabled'] ) ? boolval( $action['iconEnabled'] ) : false,
-            'labelText'       => isset($action['labelText']) ? $action['labelText'] : null,
-//            'iconText'        => isset($action['iconText']) ? $action['iconText'] : null,
-            'iconText'        => cnb_actiontype_to_icontext($action['actionType']),
-            'properties'      => ! empty( $action['properties'] ) ? $action['properties'] : null,
-        );
+        $helper = new CnbAppRemoteHelper();
+        $body = $helper->convertAction($action);
 
         $rest_endpoint = '/v1/action';
 
@@ -593,12 +642,14 @@ class CnbAppRemote {
     }
 
     public static function cnb_remote_create_condition( $condition ) {
-        $body = array(
-            'conditionType' => $condition['conditionType'],
-            'filterType'    => $condition['filterType'],
-            'matchType'     => $condition['matchType'],
-            'matchValue'    => $condition['matchValue'],
-        );
+        $conditionId = isset($condition['id']) && $condition['id'];
+
+        if ( $conditionId ) {
+            return new WP_Error( 'CNB_CONDITION_ID_FOUND', 'no conditionId expected, but one was given' );
+        }
+
+        $helper = new CnbAppRemoteHelper();
+        $body = $helper->convertCondition($condition);
 
         $rest_endpoint = '/v1/condition';
 
@@ -610,13 +661,8 @@ class CnbAppRemote {
             return new WP_Error( 'CNB_CONDITION_ID_MISSING', 'conditionId expected, but not found' );
         }
 
-        $body = array(
-            'id'            => $condition['id'],
-            'conditionType' => $condition['conditionType'],
-            'filterType'    => $condition['filterType'],
-            'matchType'     => $condition['matchType'],
-            'matchValue'    => $condition['matchValue'],
-        );
+        $helper = new CnbAppRemoteHelper();
+        $body = $helper->convertCondition($condition);
 
         $rest_endpoint = '/v1/condition/' . $condition['id'];
 
@@ -624,11 +670,18 @@ class CnbAppRemote {
     }
 
     public static function cnb_remote_create_apikey( $apikey ) {
-        $body = array(
-            'name' => $apikey['name'],
-        );
+        $helper = new CnbAppRemoteHelper();
+        $body = $helper->convertApiKey($apikey);
 
         $rest_endpoint = '/v1/apikey';
 
         return self::cnb_remote_post( $rest_endpoint, $body);
-}}
+    }
+
+    public static function cnb_remote_create_billing_portal() {
+        $rest_endpoint = '/v1/stripe/createBillingPortal';
+
+        return self::cnb_remote_post( $rest_endpoint);
+
+    }
+}

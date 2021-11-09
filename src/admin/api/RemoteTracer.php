@@ -34,7 +34,7 @@ class RemoteTracer {
     protected $traces = array();
 
     /**
-     * @param RemoteTrace $trace
+     * @param $trace RemoteTrace
      */
     public function addTrace($trace) {
         self::$instance->traces[] = $trace;

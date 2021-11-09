@@ -5,8 +5,13 @@ require_once dirname( __FILE__ ) . '/api/CnbAdminCloud.php';
 require_once dirname( __FILE__ ) . '/partials/admin-functions.php';
 require_once dirname( __FILE__ ) . '/partials/admin-header.php';
 require_once dirname( __FILE__ ) . '/partials/admin-footer.php';
+require_once dirname( __FILE__ ) . '/models/CnbButton.class.php';
 require_once dirname( __FILE__ ) . '/../utils/utils.php';
 require_once dirname( __FILE__ ) . '/button-edit.php';
+
+if(!class_exists('WP_List_Table')) {
+    require_once( ABSPATH . 'wp-admin/includes/class-wp-list-table.php' );
+}
 
 function cnb_add_header_button_overview() {
     echo 'Buttons ';
@@ -26,7 +31,7 @@ function cnb_add_new_modal_action() {
                 'id' => 'new' ),
             $url );
     printf(
-        '<a href="%s" title="%s" class="thickbox open-plugin-details-modal page-title-action" data-title="%s">%s</a>',
+        '<a href="%s" title="%s" class="thickbox open-plugin-details-modal page-title-action" id="cnb-button-overview-modal-add-new" data-title="%s">%s</a>',
         $new_link,
         __('Create new button', CNB_NAME),
         __('Choose a Button type', CNB_NAME),
@@ -34,13 +39,20 @@ function cnb_add_new_modal_action() {
     );
 }
 
-if(!class_exists('WP_List_Table')) {
-    require_once( ABSPATH . 'wp-admin/includes/class-wp-list-table.php' );
-}
 
 class Cnb_Button_List_Table extends WP_List_Table {
 
+    /**
+     * Used as a local caching variable to avoid multiple calls to the external datasource (i.e. API calls)
+     *
+     * @var array of Buttons
+     */
     private $data;
+
+    private $options = array(
+            'filter_buttons_for_domain' => null,
+    );
+
     /**
      * Constructor, we override the parent to pass our own arguments
      * We usually focus on three parameters: singular and plural labels, as well as whether the class supports AJAX.
@@ -51,6 +63,10 @@ class Cnb_Button_List_Table extends WP_List_Table {
             'plural' => 'cnb_list_buttons', //plural label, also this well be one of the table css class
             'ajax' => false //We won't support Ajax for this table
         ));
+    }
+
+    function setOption($optionName, $optionValue) {
+        $this->options[$optionName] = $optionValue;
     }
 
     /**
@@ -64,7 +80,6 @@ class Cnb_Button_List_Table extends WP_List_Table {
             'name' => __('Name'),
             'type' => __('Type'),
             'actions' => __('Actions'),
-            'status' => __('Status')
         );
     }
 
@@ -73,7 +88,6 @@ class Cnb_Button_List_Table extends WP_List_Table {
             'name' => array('name', false),
             'type' => array('type', false),
             'title' => array('title', false),
-            'status' => array('status', false),
             );
     }
 
@@ -191,8 +205,7 @@ class Cnb_Button_List_Table extends WP_List_Table {
                 }
             case 'actions':
                 // Moved to column_actions
-            case 'status':
-                return $item[ $column_name ] ? 'Active' : 'Inactive';
+                break;
 
             default:
                 return '<em>Unknown column ' .esc_html($column_name) . '</em>';
@@ -238,11 +251,15 @@ class Cnb_Button_List_Table extends WP_List_Table {
     }
 
     private function get_data() {
-        if ($this->data != null) return $this->data;
+        if (is_array($this->data)) return $this->data;
         $buttons = CnbAppRemote::cnb_remote_get_buttons_full();
 
         if ($buttons instanceof WP_Error) {
+            $this->data = array();
             return $buttons;
+        }
+        if ($buttons === null) {
+            $buttons = array();
         }
 
         $data = array();
@@ -256,10 +273,16 @@ class Cnb_Button_List_Table extends WP_List_Table {
                 'domain' => $button->domain
             );
         }
+
+        // Filter for current or all domains
+        $filterOnDomainId = $this->options['filter_buttons_for_domain'];
+        if ($filterOnDomainId) {
+            $data = array_filter($data, function($el) use ( $filterOnDomainId ) { return $el['domain']->id === $filterOnDomainId; });
+        }
+
         $this->data = $data;
         return $data;
     }
-    
 
     /**
      * Allows you to sort the data by the variables set in the $_GET
@@ -273,11 +296,6 @@ class Cnb_Button_List_Table extends WP_List_Table {
         $order = !empty($_GET['order']) ? sanitize_text_field($_GET['order']) : 'asc';
 
         $result = strcmp( $a[$orderby], $b[$orderby] );
-
-        // Flip Enabled/Disabled, since we actually consider "Enabled" to be before "Disabled"
-        if ($orderby === 'status') {
-            $result = -$result;
-        }
 
         if($order === 'asc') {
             return $result;
@@ -336,9 +354,13 @@ class Cnb_Button_List_Table extends WP_List_Table {
         $delete_url = esc_url( $delete_link );
         $actions['delete'] = '<a href="'.$delete_url.'">Delete</a>';
 
+        $inactive_str = '';
+        if (!$item['status']) {
+            $inactive_str = ' — <span class="post-state">Inactive</span>';
+        }
         return sprintf(
             '%1$s %2$s',
-            '<a href="'.$edit_url.'">'.esc_html($item['name']) . '</a>',
+            '<strong><a class="row-title" href="'.$edit_url.'">'.esc_html($item['name']) . '</a>' . $inactive_str . '</strong>',
             $this->row_actions($actions)
         );
     }
@@ -365,16 +387,58 @@ class Cnb_Button_List_Table extends WP_List_Table {
                             $button = array('id' => $buttonId, 'active' => $this->current_action() === 'enable');
                             CnbAppRemote::cnb_remote_update_button( $button );
                         }
-                        echo '<div class="notice-success notice"><p>' . count($buttonIds) . ' Buttons updated</p></div>';
+                        CnbAdminNotices::get_instance()->renderSuccess('<p>' . count($buttonIds) . ' Buttons updated.</p>');
                         break;
                     case 'delete':
                         foreach ($buttonIds as $buttonId) {
                             $button = array('id' => $buttonId);
                             CnbAppRemote::cnb_remote_delete_button( $button );
                         }
-                        echo '<div class="notice-success notice"><p>' . count($buttonIds) . ' Button(s) deleted</p></div>';
+                        CnbAdminNotices::get_instance()->renderSuccess('<p>' . count($buttonIds) . ' Button(s) deleted.</p>');
                         break;
                 }
+            }
+        }
+    }
+
+    function no_items() {
+        _e( 'No buttons found.' );
+    }
+}
+
+function cnb_enable_disable_button($action) {
+    if ( isset( $_REQUEST['_wpnonce'] ) && ! empty( $_REQUEST['_wpnonce'] ) ) {
+        $id = filter_input( INPUT_GET, 'id', FILTER_SANITIZE_STRING );
+        $nonce = filter_input( INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING );
+
+        if ( wp_verify_nonce( $nonce, 'cnb_enable_disable_button' ) ) {
+            $active = $action === 'cnb_enable_button';
+            $action_verb = $active ? 'enable' : 'disable';
+            $action_name = $action_verb . 'd';
+            $button = array( 'id' => $id, 'active' => $active );
+            $updated_button = CnbAppRemote::cnb_remote_update_button( $button );
+
+            if (!is_wp_error($updated_button)) {
+                $notice = new CnbNotice( 'success', '<p>Button <strong>' . esc_html( $updated_button->name ) . '</strong> '.$action_name.'.</p>', true );
+            } else {
+                $notice = CnbAdminCloud::cnb_admin_get_error_message($action_verb, 'button', $updated_button);
+            }
+            CnbAdminNotices::get_instance()->renderNotice($notice);
+        }
+    }
+}
+
+function cnb_delete_button($action) {
+    if ( isset( $_REQUEST['_wpnonce'] ) && ! empty( $_REQUEST['_wpnonce'] ) ) {
+        $id = filter_input( INPUT_GET, 'id', FILTER_SANITIZE_STRING );
+        $nonce = filter_input( INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING );
+
+        if ( wp_verify_nonce( $nonce, $action ) ) {
+            $cnb_cloud_notifications = array();
+            CnbAdminCloud::cnb_delete_button( $cnb_cloud_notifications, $id );
+            // TODO Should we be rendering ALL notices?!
+            foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
+                CnbAdminNotices::get_instance()->renderNotice($cnb_cloud_notification);
             }
         }
     }
@@ -385,70 +449,49 @@ class Cnb_Button_List_Table extends WP_List_Table {
  */
 function cnb_admin_button_overview_render() {
     $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
-    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
 
     if ($id === null) {
         cnb_admin_page_overview_render_list();
-    } else {
-        switch ($action) {
-            case 'new':
-            case 'edit':
-                require_once dirname( __FILE__ ) . "/button-edit.php";
-                cnb_admin_page_edit_render();
-                break;
-            case 'cnb_enable_button':
-            case 'cnb_disable_button':
-            if ( isset( $_REQUEST['_wpnonce'] ) && ! empty( $_REQUEST['_wpnonce'] ) ) {
-                $nonce  = filter_input( INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING );
+        return;
+    }
 
-                if ( wp_verify_nonce( $nonce, 'cnb_enable_disable_button' ) ) {
-                    $buttonId = filter_input( INPUT_GET, 'id', FILTER_SANITIZE_STRING );
-                    $button = array( 'id' => $buttonId, 'active' => $action === 'cnb_enable_button' );
-                    CnbAppRemote::cnb_remote_update_button( $button );
-                    echo '<div class="notice-success notice is-dismissible"><p>Button <code>' . esc_html($buttonId) . '</code> updated</p></div>';
-                } else {
-                    echo '<div class="notice-error notice"><p>Something went wrong</p></div>';
-                }
-            }
+    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
+    switch ($action) {
+        case 'new':
+        case 'edit':
+            cnb_admin_page_edit_render();
+            break;
+        case 'cnb_enable_button':
+        case 'cnb_disable_button':
+            cnb_enable_disable_button($action);
             cnb_admin_page_overview_render_list();
             break;
-            case 'cnb_delete_button':
-                if ( isset( $_REQUEST['_wpnonce'] ) && ! empty( $_REQUEST['_wpnonce'] ) ) {
-                    $nonce  = filter_input( INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING );
-
-                    if ( wp_verify_nonce( $nonce, $action ) ) {
-                        $cnb_cloud_notifications = array();
-                        CnbAdminCloud::cnb_delete_button( $cnb_cloud_notifications, $id );
-                        foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
-                            echo $cnb_cloud_notification;
-                        }
-                    }
-                }
-                cnb_admin_page_overview_render_list();
-                break;
-        }
+        case 'cnb_delete_button':
+            cnb_delete_button($action);
+            cnb_admin_page_overview_render_list();
+            break;
     }
 }
 
 function cnb_admin_page_overview_render_list() {
-    global $cnb_options, $cnb_settings;
+    global $cnb_options;
 
-    $cnb_notices = cnb_get_notices();
-    $cnb_changelog = cnb_get_changelog();
+    $cnb_cloud_domain = CnbAppRemote::cnb_remote_get_wp_domain();
 
     //Prepare Table of elements
     $wp_list_table = new Cnb_Button_List_Table();
-    $data = $wp_list_table->prepare_items();
 
-    if ($data instanceof WP_Error) {
-        $cnb_notices[] = cnb_admin_header_get_cloud_error($data);
-    } else {
-        add_action('cnb_header', 'cnb_add_header_button_overview');
-        add_action('cnb_after_header', 'cnb_add_new_modal_action');
+    // Set filter
+    if (isset($cnb_options['show_all_buttons_for_domain'])
+        && $cnb_options['show_all_buttons_for_domain'] != 1
+        && $cnb_cloud_domain != null
+        && !($cnb_cloud_domain instanceof WP_Error)) {
+        $wp_list_table->setOption( 'filter_buttons_for_domain', $cnb_cloud_domain->id);
     }
 
-    $cnb_cloud_domain = CnbAppRemote::cnb_remote_get_wp_domain();
-    if (!($cnb_cloud_domain instanceof WP_Error)) {
+    add_action('cnb_header_name', 'cnb_add_header_button_overview');
+
+    if ($cnb_cloud_domain !== null && !($cnb_cloud_domain instanceof WP_Error)) {
         $url = admin_url('admin.php');
         $upgrade_link =
             add_query_arg(array(
@@ -459,52 +502,55 @@ function cnb_admin_page_overview_render_list() {
                 $url);
         $upgrade_url = esc_url($upgrade_link);
     }
-    echo '<div class="wrap">';
-    cnb_admin_header($cnb_options, $cnb_settings, $cnb_notices, $cnb_changelog);
+
+    // CNB: Start content
+    $data = $wp_list_table->prepare_items();
+
+    if ($data instanceof WP_Error) {
+        cnb_api_key_invalid_notice( $data );
+    } else {
+        add_action('cnb_after_header', 'cnb_add_new_modal_action');
+
+        // Check if we should warn about inactive buttons
+        $views = $wp_list_table->get_views();
+        $active_views = isset($views['active']) ? $views['active'] : '';
+        if (false !== strpos($active_views, '(0)')) {
+            $message = '<p>You have no active buttons. The Call Now Button is not visible to your visitors.</p>';
+            $adminNotices = CnbAdminNotices::get_instance();
+            $adminNotices->renderWarning($message);
+        }
+    }
+
+    do_action('cnb_header');
 
     echo '<div id="poststuff">
+            <div id="post-body" class="metabox-holder columns-2">
+                <div id="post-body-content" style="position: relative;">';
 
-    <div id="post-body" class="metabox-holder columns-2">
-        <div id="post-body-content" style="position: relative;">';
-
-    // Check if we should warn about inactive buttons
-    $views = $wp_list_table->get_views();
-    $active_views = isset($views['active']) ? $views['active'] : '';
-    if (false !== strpos($active_views, '(0)')) {
-        echo '<div class="notice-warning notice"><p><strong>You have no active buttons.</strong> Create or enable one (or more) buttons to use the Call Now Button.</p></div>';
-    }
     $wp_list_table->views();
 
     echo '<form id="wp_list_event" method="post">';
-
-    //Table of elements
-    $wp_list_table->display();
-    echo '</form></div>' ?>
+    $wp_list_table->display(); //Table of elements
+    echo '</form></div><!--End #post-body-content-->' ?>
 
     <?php if (isset($upgrade_url)) { ?>
     <div id="postbox-container-1" class="postbox-container"> <!-- Sidebar promo boxes -->
-        <?php if (!($cnb_cloud_domain instanceof WP_Error) && $cnb_cloud_domain->type === 'FREE') { ?>
+        <?php if ($cnb_cloud_domain !== null && !($cnb_cloud_domain instanceof WP_Error) && $cnb_cloud_domain->type === 'FREE') { ?>
         <!-- Sidebar messages -->
         <div id="cnb_upgrade_box" class="postbox ">  <!-- Upgrade promobox -->
             <div class="postbox-header">
-                <h2 class="hndle">Need more power?</h2>
+                <h2 class="hndle">"Powered by Call Now Button"</h2>
             </div>
             <div class="inside">
                 <div class="submitbox" id="submitpost">
                     <div id="minor-publishing">
                         <div id="misc-publishing-actions">
-                            <div class="cnb_promobox_item">Upgrade to add the following functionality:</div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox">Unlimited buttons</div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox">Email, Maps, URL, WhatsApp</div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox">Button bar with multiple actions</div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox">Expandable multi button</div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox">Advanced page selection per button</div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox">Button scheduling</div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox">And much more!</div>
+                            <div class="cnb_promobox_item">Remove the "Powered by" mesage from your buttons for just &euro;1.67/$1.99 per month.</div>
                         </div>
                         <div class="clear"></div>
                     </div>
                     <div id="major-publishing-actions">
+
                         <div id="publishing-action">
                             <a class="button button-primary button-large" href="<?php echo $upgrade_url ?>">Upgrade</a>
                         </div>
@@ -530,22 +576,22 @@ function cnb_admin_page_overview_render_list() {
                             <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox"><a href="https://help.callnowbutton.com/" target="_blank">FAQ</a></div>
                         </div>
                         <div class="clear"></div>
-                    </div>                    
+                    </div>
                 </div>
             </div>
         </div>
     </div><!-- end #postbox-container-1 -->
     <?php } ?>
-    
-    
-        
-    
+
     <br class="clear">
 <?php
-    echo '</div><!--End #poststuff -->';
-    cnb_admin_footer();
-    echo '</div>';
-    cnb_admin_page_render_thickbox($cnb_cloud_domain);
+    echo '</div><!--End #post-body-->';
+    echo '</div><!--End #poststuff-->';
+    // Do not do this when there are errors!
+    if (!is_wp_error($data)) {
+        cnb_admin_page_render_thickbox( $cnb_cloud_domain );
+    }
+    do_action('cnb_footer');
 }
 
 function cnb_admin_page_render_thickbox($default_domain = null) {
@@ -560,30 +606,19 @@ function cnb_admin_page_render_thickbox($default_domain = null) {
     $button_id = 'new';
 
     // Create a dummy button
-    $button = new stdClass();
-    $button->id = '';
-    $button->active = false;
-    $button->name = '';
-    $button->type = 'SINGLE';
-    $button->domain = $default_domain;
-    $button->actions = array();
-
-    // Set some sane defaults
-    if (!isset($button->options)) $button->options = new stdClass();
-    $button->options->iconBackgroundColor = !empty($button->options->iconBackgroundColor)
-        ? $button->options->iconBackgroundColor
-        : '#009900';
-    $button->options->iconColor = !empty($button->options->iconColor)
-        ? $button->options->iconColor
-        : '#FFFFFF';
-    $button->options->placement = !empty($button->options->placement)
-        ? $button->options->placement
-        : ($button->type === 'FULL' ? 'BOTTOM_CENTER' : 'BOTTOM_RIGHT');
-    $button->options->scale = !empty($button->options->scale)
-        ? $button->options->scale
-        : '1';
+    $button = CnbButton::createDummyButton($default_domain);
+    CnbButton::setSaneDefault($button);
 
     $options = array('modal_view' => true, 'submit_button_text' => 'Next');
     cnb_button_edit_form($button_id, $button, $default_domain, $options);
     echo '</div></div>';
+    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
+    if ($action === 'new') {
+        echo '
+        <script>jQuery( document ).ready(function() {
+            setTimeout(function() {
+                jQuery("#cnb-button-overview-modal-add-new").click();
+            });
+        });</script>';
+    }
 }

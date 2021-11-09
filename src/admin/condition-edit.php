@@ -5,6 +5,7 @@ require_once dirname( __FILE__ ) . '/api/CnbAdminCloud.php';
 require_once dirname( __FILE__ ) . '/partials/admin-functions.php';
 require_once dirname( __FILE__ ) . '/partials/admin-header.php';
 require_once dirname( __FILE__ ) . '/partials/admin-footer.php';
+require_once dirname( __FILE__ ) . '/models/CnbCondition.class.php';
 require_once dirname( __FILE__ ) . '/../utils/utils.php';
 
 function cnb_add_header_condition_edit($condition) {
@@ -24,13 +25,80 @@ function cnb_add_header_condition_edit($condition) {
 }
 
 /**
+ * This is called to create the condition
+ * via `call-now-button.php#cnb_admin_create_condition`
+ */
+function cnb_admin_page_condition_create_process() {
+    global $cnb_slug_base;
+    $nonce  = filter_input( INPUT_POST, '_wpnonce', FILTER_SANITIZE_STRING );
+    if( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $nonce, 'cnb_create_condition') ) {
+
+        // sanitize the input
+        $conditions = filter_input(
+            INPUT_POST,
+            'conditions',
+            FILTER_SANITIZE_STRING,
+            FILTER_REQUIRE_ARRAY | FILTER_FLAG_NO_ENCODE_QUOTES);
+
+        $result = '';
+        $cnb_cloud_notifications = array();
+        foreach($conditions as $condition) {
+            // do the processing
+            $result = CnbAdminCloud::cnb_create_condition( $cnb_cloud_notifications, $condition );
+        }
+
+        // redirect the user to the appropriate page
+        $transient_id = 'cnb-' . wp_generate_uuid4();
+        set_transient($transient_id, $cnb_cloud_notifications, HOUR_IN_SECONDS);
+
+        // Create link
+        $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
+        $url = admin_url('admin.php');
+        if (!empty($bid)) {
+            $redirect_link =
+                add_query_arg(
+                    array(
+                        'page' => 'call-now-button',
+                        'action' => 'edit',
+                        'id' => $bid,
+                        'tid' => $transient_id,
+                        'tab' => 'visibility',
+                    ),
+                    $url);
+            $redirect_url = esc_url_raw($redirect_link);
+            wp_safe_redirect($redirect_url);
+            exit;
+        } else {
+            $redirect_link =
+                add_query_arg(
+                    array(
+                        'page' => 'call-now-button-conditions',
+                        'action' => 'edit',
+                        'id' => $result->id,
+                        'tid' => $transient_id,
+                        'bid' => $bid),
+                    $url);
+            $redirect_url = esc_url_raw($redirect_link);
+            wp_safe_redirect($redirect_url);
+            exit;
+        }
+    }
+    else {
+        wp_die( __( 'Invalid nonce specified', CNB_NAME), __( 'Error', CNB_NAME), array(
+            'response' 	=> 403,
+            'back_link' => 'admin.php?page=' . $cnb_slug_base,
+        ) );
+    }
+}
+
+/**
  * This is called to update the condition
  * via `call-now-button.php#cnb_update_condition`
  */
 function cnb_admin_page_condition_edit_process() {
     global $cnb_slug_base;
     $nonce  = filter_input( INPUT_POST, '_wpnonce', FILTER_SANITIZE_STRING );
-    if( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $nonce, 'cnb-condition-edit') ) {
+    if( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $nonce, 'cnb_update_condition') ) {
 
         // sanitize the input
         $conditions = filter_input(
@@ -89,7 +157,7 @@ function cnb_admin_page_condition_edit_process() {
     }
 }
 
-function cnb_create_tab_url($button, $tab) {
+function cnb_create_tab_url_conditions($button, $tab) {
     $url = admin_url('admin.php');
     $tab_link =
         add_query_arg(
@@ -104,10 +172,10 @@ function cnb_create_tab_url($button, $tab) {
 }
 
 /**
-* @param $condition
-* @param object? $button
+* @param $condition CnbCondition
  */
-function cnb_render_form($condition, $button=null) { ?>
+function cnb_render_form_condition($condition) {
+    ?>
     <table class="form-table nav-tab-active">
         <tr>
             <th colspan="2"><h2>Basic Settings</h2>
@@ -152,13 +220,8 @@ function cnb_render_form($condition, $button=null) { ?>
 }
 
 function cnb_admin_page_condition_edit_render() {
-    global $cnb_options, $cnb_settings;
-
-    $cnb_notices = cnb_get_notices();
-    $cnb_changelog = cnb_get_changelog();
-
     $condition_id = cnb_get_button_id();
-    $condition = new stdClass();
+    $condition = new CnbCondition();
     $button = null;
     if (strlen($condition_id) > 0 && $condition_id !== 'new') {
         $condition = CnbAppRemote::cnb_remote_get_condition( $condition_id );
@@ -166,12 +229,9 @@ function cnb_admin_page_condition_edit_render() {
         $condition->id = 'new';
     }
 
-    add_action('cnb_header', function() use($condition) {
+    add_action('cnb_header_name', function() use($condition) {
         cnb_add_header_condition_edit($condition);
     });
-
-    echo '<div class="wrap">';
-    cnb_admin_header($cnb_options, $cnb_settings, $cnb_notices, $cnb_changelog);
 
     $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
     if ($bid !== null) {
@@ -188,13 +248,12 @@ function cnb_admin_page_condition_edit_render() {
                 $url ));
 
         $action_verb = $condition->id === 'new' ? 'adding' : 'editing';
-        echo '<div class="notice notice-info">
-                <p>You are '.$action_verb.' a Condition for Button ID <code>'.esc_html($button->id).'</code> (<strong>'.esc_html($button->name).'</strong>),
-                click <a href="'.$redirect_link.'">here</a> to go back to continue configuring the Button.</p></div>';
+        $mesage = '<strong>You are '.$action_verb.' a Condition.</strong>.
+                    Click <a href="'.$redirect_link.'">here</a> to go back to continue configuring the Button.';
+        CnbAdminNotices::get_instance()->renderInfo($mesage);
     }
 
     $url = admin_url('admin-post.php');
-
     $form_action = esc_url( $url );
     $redirect_link = add_query_arg(
         array(
@@ -203,31 +262,32 @@ function cnb_admin_page_condition_edit_render() {
         $form_action
     );
 
+    do_action('cnb_header');
+
     if ($bid !== null) { ?>
     <h2 class="nav-tab-wrapper">
-        <a href="<?php echo cnb_create_tab_url($button, 'basic_options') ?>"
+        <a href="<?php echo cnb_create_tab_url_conditions($button, 'basic_options') ?>"
            class="nav-tab <?php echo cnb_is_active_tab('basic_options') ?>">Basics</a>
-            <a href="<?php echo cnb_create_tab_url($button, 'actions') ?>"
+            <a href="<?php echo cnb_create_tab_url_conditions($button, 'actions') ?>"
                class="nav-tab <?php echo cnb_is_active_tab('actions') ?>">Actions</a>
-            <a href="<?php echo cnb_create_tab_url($button, 'extra_options') ?>"
+            <a href="<?php echo cnb_create_tab_url_conditions($button, 'extra_options') ?>"
                class="nav-tab <?php echo cnb_is_active_tab('extra_options') ?>">Presentation</a>
-            <a href="<?php echo cnb_create_tab_url($button, 'visibility') ?>"
+            <a href="<?php echo cnb_create_tab_url_conditions($button, 'visibility') ?>"
                class="nav-tab <?php echo cnb_is_active_tab('visibility') ?>">Visibility</a>
-            <a href="<?php echo cnb_create_tab_url($button, 'advanced_options') ?>"
+            <a href="<?php echo cnb_create_tab_url_conditions($button, 'advanced_options') ?>"
                class="nav-tab <?php echo cnb_is_active_tab('advanced_options') ?>">Advanced</a>
     </h2>
-        <?php } ?>
-        <form action="<?php echo $redirect_link; ?>" method="post">
-            <input type="hidden" name="page" value="call-now-button-conditions" />
-            <input type="hidden" name="bid" value="<?php esc_attr_e($bid) ?>" />
-            <input type="hidden" name="condition_id" value="<?php esc_attr_e($condition->id) ?>" />
-            <input type="hidden" name="action" value="<?php echo $condition_id === 'new' ? 'cnb_create_condition' :'cnb_update_condition' ?>" />
-            <input type="hidden" name="_wpnonce" value="<?php echo wp_create_nonce('cnb-condition-edit')?>" />
-            <?php
-            cnb_render_form($condition, $button);
-            submit_button();
-            ?>
-        </form>
-    <?php cnb_admin_footer();
-    echo '</div>';
+    <?php } ?>
+    <form action="<?php echo $redirect_link; ?>" method="post">
+        <input type="hidden" name="page" value="call-now-button-conditions" />
+        <input type="hidden" name="bid" value="<?php esc_attr_e($bid) ?>" />
+        <input type="hidden" name="condition_id" value="<?php esc_attr_e($condition->id) ?>" />
+        <input type="hidden" name="action" value="<?php echo $condition_id === 'new' ? 'cnb_create_condition' :'cnb_update_condition' ?>" />
+        <input type="hidden" name="_wpnonce" value="<?php echo wp_create_nonce($condition->id === 'new' ? 'cnb_create_condition' : 'cnb_update_condition') ?>" />
+        <?php
+        cnb_render_form_condition($condition);
+        submit_button();
+        ?>
+    </form>
+    <?php do_action('cnb_footer');
 }

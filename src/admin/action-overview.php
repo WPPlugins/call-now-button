@@ -5,6 +5,7 @@ require_once dirname( __FILE__ ) . '/api/CnbAdminCloud.php';
 require_once dirname( __FILE__ ) . '/partials/admin-functions.php';
 require_once dirname( __FILE__ ) . '/partials/admin-header.php';
 require_once dirname( __FILE__ ) . '/partials/admin-footer.php';
+require_once dirname( __FILE__ ) . '/action-edit.php';
 
 if(!class_exists('WP_List_Table')) {
     require_once( ABSPATH . 'wp-admin/includes/class-wp-list-table.php' );
@@ -12,6 +13,28 @@ if(!class_exists('WP_List_Table')) {
 
 function cnb_add_header_action_overview() {
     echo 'Actions ';
+}
+
+function cnb_action_after_header() {
+// Only add the "Add new" action in the overview part
+    $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
+    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
+    $bid = !empty($_GET["bid"]) ? sanitize_text_field($_GET["bid"]) : null;
+    if ($id === null || ($action != 'new' && $action != 'edit')) {
+        // Create link
+        $url = admin_url('admin.php');
+        $new_link =
+            add_query_arg(
+                array(
+                    'page' => 'call-now-button-actions',
+                    'action' => 'new',
+                    'id' => 'new',
+                    'bid' => $bid),
+                $url);
+        $new_url = esc_url($new_link);
+
+        echo '<a href="' . $new_url . '" class="page-title-action">Add New</a>';
+    }
 }
 
 class Cnb_Action_List_Table extends WP_List_Table {
@@ -27,7 +50,7 @@ class Cnb_Action_List_Table extends WP_List_Table {
     /**
      * Constructor, we override the parent to pass our own arguments
      * We usually focus on three parameters: singular and plural labels, as well as whether the class supports AJAX.
-     * @param array $args (show contain at least a single key called 'button')
+     * @param $args array (can contain at least a single key called 'button')
      */
     function __construct( $args = array() ) {
         if (isset($args['button'])) {
@@ -37,7 +60,7 @@ class Cnb_Action_List_Table extends WP_List_Table {
         parent::__construct(array(
             'singular' => 'cnb_list_action', //Singular label
             'plural' => 'cnb_list_actions', //plural label, also this well be one of the table css class
-            'ajax' => false //We won't support Ajax for this table
+            'ajax' => true // We support it, see _js_vars()
         ));
     }
 
@@ -192,7 +215,8 @@ class Cnb_Action_List_Table extends WP_List_Table {
      * Custom action for `cb` columns (checkboxes)
      *
      * @param array|object $item
-     * @return string|void
+     *
+     * @return string
      */
     function column_cb($item) {
         return sprintf(
@@ -207,6 +231,7 @@ class Cnb_Action_List_Table extends WP_List_Table {
         $bid = $this->button !== null ? $this->button->id : null;
         $tab = $this->button !== null ? 'actions' : null;
 
+        $actions = array();
         // Let's build a link
         $url = admin_url('admin.php');
         $edit_link =
@@ -219,26 +244,38 @@ class Cnb_Action_List_Table extends WP_List_Table {
                     'tab' => $tab),
                 $url );
         $edit_url = esc_url( $edit_link );
-        $actions = array(
-            'edit' => '<a href="'.$edit_url.'">Edit</a>',
-        );
+        $actions['edit'] = '<a href="'.$edit_url.'">Edit</a>';
 
-        $delete_link = wp_nonce_url(
-            add_query_arg( array(
-                'page' => 'call-now-button-actions',
-                'action' => 'delete',
+        if ($this->button) {
+            $nonce = wp_create_nonce('cnb_delete_action');
+            $screen = get_current_screen();
+            $args = array(
+                'action' => 'cnb_delete_action',
                 'id' => $item['id'],
-                'bid' => $bid ),
-                $url ),
-            'cnb_delete_action' );
-        $delete_url = esc_url( $delete_link );
-        $actions['delete'] = '<a href="'.$delete_url.'">Delete</a>';
+                'bid' => $bid,
+                '_wpnonce' => $nonce,
+                'refer' => $screen->parent_file
+            );
+            $delete_url = esc_url(add_query_arg($args, admin_url('admin-ajax.php')));
+            $actions['delete'] = '<a data-ajax="true" data-id="' . $item['id'] . '" data-bid="' . $bid . '" data-wpnonce="' . $nonce . '" href="' . $delete_url . '">Delete</a>';
+        } else {
+            $delete_link = wp_nonce_url(
+                add_query_arg(array(
+                    'page' => 'call-now-button-actions',
+                    'action' => 'delete',
+                    'id' => $item['id'],
+                    'bid' => $bid),
+                    $url),
+                'cnb_delete_action');
+            $delete_url = esc_url($delete_link);
+            $actions['delete'] = '<a href="' . $delete_url . '">Delete</a>';
+        }
 
         $actionTypes = cnb_get_action_types();
         $value = !empty($item[$column_name]) ? esc_html($actionTypes[$item[$column_name]]) : '<em>No value</em>';
         return sprintf(
             '%1$s %2$s',
-            '<a href="'.$edit_url.'">'.$value . '</a>',
+            '<strong><a class="row-title" href="'.$edit_url.'">'.$value . '</a></strong>',
             $this->row_actions($actions)
         );
     }
@@ -264,33 +301,83 @@ class Cnb_Action_List_Table extends WP_List_Table {
                             $action = array('id' => $actionId);
                             CnbAppRemote::cnb_remote_delete_action( $action );
                         }
-                        echo '<div class="notice-success notice"><p>' . count($actionIds) . ' Action(s) deleted</p></div>';
+                        CnbAdminNotices::get_instance()->renderSuccess(count($actionIds) . ' Action(s) deleted.');
                         break;
                 }
             }
         }
     }
+
+    public function _js_vars() {
+        $args = array(
+            'class'  => get_class( $this ),
+            'screen' => array(
+                'id'   => $this->screen->id,
+                'base' => $this->screen->base,
+            ),
+            'button' => $this->button,
+            'data' => $this->get_data(),
+        );
+
+        printf( "<script type='text/javascript'>list_args = %s;</script>\n", wp_json_encode( $args ) );
+    }
+
+    function no_items() {
+        _e( 'No actions found.' );
+    }
 }
 
-function cnb_action_after_header() {
-// Only add the "Add new" action in the overview part
+function cnb_delete_action_real($action_id, $button_id = null, &$cnb_cloud_notifications = array()) {
+    if (cnb_check_ajax_referer('cnb_delete_action')) {
+        // If a button is set, remove this ID from the actions array
+        if ($button_id !== null) {
+            // Get the button
+            $button = CnbAppRemote::cnb_remote_get_button($button_id);
+
+            // Remove the current Action
+            $pos = array_search($action_id, $button->actions);
+            unset($button->actions[$pos]);
+
+            // Convert to array and update
+            $button_array = json_decode(json_encode($button), true);
+            CnbAdminCloud::cnb_update_button($cnb_cloud_notifications, $button_array);
+        }
+
+        return CnbAdminCloud::cnb_delete_action($cnb_cloud_notifications, $action_id);
+    }
+    return false;
+}
+
+function cnb_delete_action() {
+    // Action ID
     $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
-    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
-    $bid = !empty($_GET["bid"]) ? sanitize_text_field($_GET["bid"]) : null;
-    if ($id === null || ($action != 'new' && $action != 'edit')) {
+    $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
+
+    $cnb_cloud_notifications = array();
+    cnb_delete_action_real($id, $bid, $cnb_cloud_notifications);
+
+    $adminNotices = CnbAdminNotices::get_instance();
+    if ($bid !== null) {
         // Create link
         $url = admin_url('admin.php');
         $new_link =
             add_query_arg(
                 array(
-                    'page' => 'call-now-button-actions',
-                    'action' => 'new',
-                    'id' => 'new',
-                    'bid' => $bid),
+                    'page' => 'call-now-button',
+                    'action' => 'edit',
+                    'id' => $bid,
+                ),
                 $url);
-        $new_url = esc_url($new_link);
+        $new_url = esc_url_raw($new_link);
 
-        echo '<a href="' . $new_url . '" class="page-title-action">Add New</a>';
+        $message = '<p>You will be redirected back to the Button overview in 1 second...</p><p>Or click here to go back immediately: <a href="'.$new_url.'">'.$new_url.'</a></p>';
+        $message .= '<script type="text/javascript">setTimeout(function(){location.href="' . $new_url .'"} , 1000);   </script>';
+        $notice = new CnbNotice('success', $message);
+        CnbAdminNotices::get_instance()->renderNotice($notice);
+    } else {
+        foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
+            $adminNotices->renderNotice($cnb_cloud_notification);
+        }
     }
 }
 
@@ -299,113 +386,59 @@ function cnb_action_after_header() {
  */
 function cnb_admin_page_action_overview_render() {
     $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
-    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
     if ($id === null) {
         cnb_admin_page_action_overview_render_list();
-    } else {
-        switch ($action) {
-            case 'new':
-            case 'edit':
-                require_once dirname( __FILE__ ) . '/action-edit.php';
-                cnb_admin_page_action_edit_render();
-                break;
-            case 'delete':
-                if (isset($_REQUEST['_wpnonce']) && !empty($_REQUEST['_wpnonce'])) {
-                    $nonce = filter_input(INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING);
-                    $action = 'cnb_delete_action';
+        return;
+    }
 
-                    if (wp_verify_nonce($nonce, $action)) {
-                        $cnb_cloud_notifications = array();
-                        // If a button is set, remove this ID from the actions array
-                        $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
-                        if ($bid !== null) {
-                            // Get the button
-                            $button = CnbAppRemote::cnb_remote_get_button( $bid );
+    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
+    switch ($action) {
+        case 'new':
+        case 'edit':
+            cnb_admin_page_action_edit_render();
+            break;
+        case 'delete':
+            cnb_delete_action();
+            cnb_admin_page_action_overview_render_list();
+            break;
+    }
+}
 
-                            // Remove the current Action
-                            $pos = array_search($id, $button->actions);
-                            unset($button->actions[$pos]);
+function cnb_admin_page_action_overview_bid() {
+    $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
+    if ($bid !== null) {
+        $button = CnbAppRemote::cnb_remote_get_button_full( $bid );
 
-                            // Convert to array and update
-                            $button_array = json_decode(json_encode($button), true);
-                            CnbAdminCloud::cnb_update_button( $cnb_cloud_notifications, $button_array );
-                        }
-
-                        CnbAdminCloud::cnb_delete_action( $cnb_cloud_notifications, $id );
-
-                        foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
-                            echo $cnb_cloud_notification;
-                        }
-                        if ($bid !== null) {
-                            // Create link
-                            // Create link
-                            $url = admin_url('admin.php');
-                            $new_link =
-                                add_query_arg(
-                                    array(
-                                        'page' => 'call-now-button',
-                                        'action' => 'edit',
-                                        'id' => $bid,
-                                    ),
-                                    $url);
-                            $new_url = esc_url_raw($new_link);
-                            echo '<div class="notice-success notice"><p>';
-                            echo '<p>You will be redirected back to the Button overview in 5 seconds...</p><p>Or click here to go immediately: <a href="'.$new_url.'">'.$new_url.'</a></p>';
-                            echo '<script type="text/javascript">setTimeout(function(){location.href="' . $new_url .'"} , 5000);   </script>';
-                            echo '</p></div>';
-                        } else {
-                            cnb_admin_page_action_overview_render_list();
-                        }
-                    }
-                }
-                break;
+        if ( $button && ! ( $button instanceof WP_Error ) ) {
+            CnbAdminNotices::get_instance()->renderInfo( 'Only actions for Button ID <code>' . esc_html( $button->id ) . '</code> (<strong>' . esc_html( $button->name ) . '</strong>) are shown.' );
+            return array( 'button' => $button );
         }
     }
+    return array();
 }
 
-function cnb_admin_page_action_overview_bid(&$cnb_notices) {
-    $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
-    $args = array();
-    $button = null;
-    if ($bid !== null) {
-        $button = CnbAppRemote::cnb_remote_get_button( $bid );
-    }
-
-    if ($button && !($button instanceof WP_Error)) {
-        $args['button'] = $button;
-        $cnb_notices[] = '<div class="notice notice-info"><p>Only actions for Button ID <code>'.esc_html($button->id).'</code> (<strong>'.esc_html($button->name).'</strong>) are shown</p></div>';
-    }
-    return $args;
-}
 function cnb_admin_page_action_overview_render_list() {
-    global $cnb_options, $cnb_settings;
+    add_action('cnb_header_name', 'cnb_add_header_action_overview');
 
-    add_action('cnb_header', 'cnb_add_header_action_overview');
-
-    $cnb_notices = cnb_get_notices();
-    $cnb_changelog = cnb_get_changelog();
-
-    $args = cnb_admin_page_action_overview_bid($cnb_notices);
+    $args = cnb_admin_page_action_overview_bid();
     //Prepare Table of elements
     $wp_list_table = new Cnb_Action_List_Table($args);
     $data = $wp_list_table->prepare_items();
 
     if ($data instanceof WP_Error) {
-        $cnb_notices[] = cnb_admin_header_get_cloud_error($data);
+        cnb_api_key_invalid_notice($data);
     } else {
         add_action('cnb_after_header', 'cnb_action_after_header');
     }
 
-    echo '<div class="wrap">';
-    cnb_admin_header($cnb_options, $cnb_settings, $cnb_notices, $cnb_changelog);
+    do_action('cnb_header');
 
     echo '<form id="wp_list_event" method="post">';
 
     //Table of elements
     $wp_list_table->display();
     echo '</form>';
-    cnb_admin_footer();
-    echo '</div>';
+    do_action('cnb_footer');
 }
 
 /**

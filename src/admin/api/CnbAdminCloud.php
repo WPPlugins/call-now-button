@@ -1,5 +1,7 @@
 <?php
 
+require_once dirname( __FILE__ ) . '/../../utils/CnbAdminNotices.class.php';
+
 class CnbAdminCloud {
 
     /**
@@ -12,25 +14,24 @@ class CnbAdminCloud {
      * @return string The ID to use for the Cloud Button
      */
     public static function cnb_set_default_option_for_cloud( $options ) {
-        global $cnb_options;
-        if ( isset( $cnb_options['cloud_use_id'] ) && ! empty( $cnb_options['cloud_use_id'] ) ) {
-            return $cnb_options['cloud_use_id'];
-        }
-        if ( ! isset( $cnb_options['api_key'] ) || empty( $cnb_options['api_key'] ) ) {
-            $cnb_options['api_key'] = $options['api_key'];
-        }
-        $user_info = CnbAppRemote::cnb_remote_get_user_info();
-        if ( $user_info instanceof WP_Error ) {
-            return '';
+        // Check if an ID has already been set. If so, use if and continue
+        if ( isset( $options['cloud_use_id'] ) && ! empty( $options['cloud_use_id'] ) ) {
+            return null;
         }
 
-        return $user_info->id;
+        // Check if we can talk to the API via a key. If so, use the current user to be safe
+        $user_info = CnbAppRemote::cnb_remote_get_user_info();
+        if ( !is_wp_error($user_info)) {
+            return $user_info->id;
+        }
+
+        return null;
     }
 
     /**
-     * @param $button
-     * @param array $actions Should ONLY contain Ids, not full objects
-     * @param array $conditions
+     * @param $button array
+     * @param $actions array Should ONLY contain Ids, not full objects
+     * @param $conditions array
      *
      * @return array
      */
@@ -89,11 +90,10 @@ class CnbAdminCloud {
         $result = CnbAppRemote::cnb_remote_update_wp_button( $button, $actions, $conditions );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'update', 'button', $result );
-            array_push( $cnb_cloud_notifications, $message );
         } else {
-            $message = self::cnb_admin_get_success_message( 'updated', 'button', $result->id );
-            array_push( $cnb_cloud_notifications, $message );
+            $message = self::cnb_admin_get_success_message( 'updated', 'button', $result->name );
         }
+        array_push( $cnb_cloud_notifications, $message );
 
         return $result;
     }
@@ -102,11 +102,10 @@ class CnbAdminCloud {
         $result = CnbAppRemote::cnb_remote_update_button( $button );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'update', 'button', $result );
-            array_push( $cnb_cloud_notifications, $message );
         } else {
-            $message = self::cnb_admin_get_success_message( 'updated', 'button', $result->id );
-            array_push( $cnb_cloud_notifications, $message );
+            $message = self::cnb_admin_get_success_message( 'updated', 'button', $result->name );
         }
+        array_push( $cnb_cloud_notifications, $message );
 
         return $result;
     }
@@ -115,9 +114,6 @@ class CnbAdminCloud {
         $result = CnbAppRemote::cnb_remote_update_action( $action );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'update', 'action', $result );
-            array_push( $cnb_cloud_notifications, $message );
-        } else {
-            $message = self::cnb_admin_get_success_message( 'updated', 'action', $result->id );
             array_push( $cnb_cloud_notifications, $message );
         }
 
@@ -129,9 +125,6 @@ class CnbAdminCloud {
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'update', 'condition', $result );
             array_push( $cnb_cloud_notifications, $message );
-        } else {
-            $message = self::cnb_admin_get_success_message( 'updated', 'condition', $result->id );
-            array_push( $cnb_cloud_notifications, $message );
         }
 
         return $result;
@@ -141,11 +134,10 @@ class CnbAdminCloud {
         $result = CnbAppRemote::cnb_remote_update_domain( $domain );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'update', 'domain', $result );
-            array_push( $cnb_cloud_notifications, $message );
         } else {
-            $message = self::cnb_admin_get_success_message( 'updated', 'domain', $result->id );
-            array_push( $cnb_cloud_notifications, $message );
+            $message = self::cnb_admin_get_success_message( 'updated', 'domain', $result->name );
         }
+        array_push( $cnb_cloud_notifications, $message );
 
         return $result;
     }
@@ -154,17 +146,16 @@ class CnbAdminCloud {
      * @param $cnb_cloud_notifications
      * @param $button array Single Button object
      *
-     * @return object|WP_Error The created Button
+     * @return CnbButton|WP_Error The created Button
      */
     public static function cnb_create_button( &$cnb_cloud_notifications, $button ) {
         $result = CnbAppRemote::cnb_remote_create_button( $button );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'create', 'button', $result );
-            array_push( $cnb_cloud_notifications, $message );
         } else {
-            $message = self::cnb_admin_get_success_message( 'created', 'button', $result->id );
-            array_push( $cnb_cloud_notifications, $message );
+            $message = self::cnb_admin_get_success_message( 'created', 'button', $result->name );
         }
+        array_push( $cnb_cloud_notifications, $message );
 
         return $result;
     }
@@ -179,11 +170,11 @@ class CnbAdminCloud {
         $result = CnbAppRemote::cnb_remote_delete_button( array( 'id' => $button_id ) );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'delete', 'button', $result, 'with ID <code>' . esc_html( $button_id ) . '</code>' );
-            array_push( $cnb_cloud_notifications, $message );
         } else {
-            $message = self::cnb_admin_get_success_message( 'deleted', 'button', $button_id );
-            array_push( $cnb_cloud_notifications, $message );
+            $button = $result->object;
+            $message = self::cnb_admin_get_success_message( 'deleted', 'button', $button->name );
         }
+        array_push( $cnb_cloud_notifications, $message );
 
         return $result;
     }
@@ -198,11 +189,10 @@ class CnbAdminCloud {
         $result = CnbAppRemote::cnb_remote_delete_domain( array( 'id' => $domain_id ) );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'delete', 'domain', $result, 'with ID <code>' . esc_html( $domain_id ) . '</code>' );
-            array_push( $cnb_cloud_notifications, $message );
         } else {
             $message = self::cnb_admin_get_success_message( 'deleted', 'domain', $domain_id );
-            array_push( $cnb_cloud_notifications, $message );
         }
+        array_push( $cnb_cloud_notifications, $message );
 
         return $result;
     }
@@ -217,9 +207,6 @@ class CnbAdminCloud {
         $result = CnbAppRemote::cnb_remote_delete_action( array( 'id' => $action_id ) );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'delete', 'action', $result, 'with ID <code>' . esc_html( $action_id ) . '</code>' );
-            array_push( $cnb_cloud_notifications, $message );
-        } else {
-            $message = self::cnb_admin_get_success_message( 'deleted', 'action', $action_id );
             array_push( $cnb_cloud_notifications, $message );
         }
 
@@ -237,9 +224,6 @@ class CnbAdminCloud {
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'delete', 'condition', $result, 'with ID <code>' . esc_html( $condition_id ) . '</code>' );
             array_push( $cnb_cloud_notifications, $message );
-        } else {
-            $message = self::cnb_admin_get_success_message( 'deleted', 'condition', $condition_id );
-            array_push( $cnb_cloud_notifications, $message );
         }
 
         return $result;
@@ -255,11 +239,10 @@ class CnbAdminCloud {
         $result = CnbAppRemote::cnb_remote_delete_apikey( array( 'id' => $apikey_id ) );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'delete', 'apikey', $result, 'with ID <code>' . esc_html( $apikey_id ) . '</code>' );
-            array_push( $cnb_cloud_notifications, $message );
         } else {
             $message = self::cnb_admin_get_success_message( 'deleted', 'apikey', $apikey_id );
-            array_push( $cnb_cloud_notifications, $message );
         }
+        array_push( $cnb_cloud_notifications, $message );
 
         return $result;
     }
@@ -268,11 +251,10 @@ class CnbAdminCloud {
         $result = CnbAppRemote::cnb_remote_create_domain( $domain );
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'create', 'domain', $result );
-            array_push( $cnb_cloud_notifications, $message );
         } else {
             $message = self::cnb_admin_get_success_message( 'created', 'domain', $result->name );
-            array_push( $cnb_cloud_notifications, $message );
         }
+        array_push( $cnb_cloud_notifications, $message );
 
         return $result;
     }
@@ -283,8 +265,7 @@ class CnbAdminCloud {
             $message = self::cnb_admin_get_error_message( 'create', 'action', $result );
             array_push( $cnb_cloud_notifications, $message );
         } else {
-            $message = self::cnb_admin_get_success_message( 'created', 'action', $result->id );
-            array_push( $cnb_cloud_notifications, $message );
+            self::cnb_admin_get_success_message( 'created', 'action', $result->actionType );
         }
 
         return $result;
@@ -296,8 +277,7 @@ class CnbAdminCloud {
             $message = self::cnb_admin_get_error_message( 'create', 'condition', $result );
             array_push( $cnb_cloud_notifications, $message );
         } else if ( $result !== null ) {
-            $message = self::cnb_admin_get_success_message( 'created', 'condition', $result->id );
-            array_push( $cnb_cloud_notifications, $message );
+            self::cnb_admin_get_success_message( 'created', 'condition', $result->filterType );
         }
 
         return $result;
@@ -309,29 +289,11 @@ class CnbAdminCloud {
             $message = self::cnb_admin_get_error_message( 'create', 'apikey', $result );
             array_push( $cnb_cloud_notifications, $message );
         } else if ( $result !== null ) {
-            $message = self::cnb_admin_get_success_message( 'created', 'apikey', $result->id );
-            array_push( $cnb_cloud_notifications, $message );
-
-            $key_msg = '<div class="notice-success notice"><p>' .
-                       'Your API key is <strong><code>' . esc_html( $result->key ) . '</code></strong>. This will not be shown again!' .
-                       '</p></div>';
-            array_push( $cnb_cloud_notifications, $key_msg );
+            $notice = new CnbNotice('success', '<p>Your new API key for <strong>'.esc_html( $result->name ).'</strong> is <strong><code>' . esc_html( $result->key ) . '</code></strong>. This will not be shown again!</p>');
+            array_push( $cnb_cloud_notifications, $notice );
         }
 
         return $result;
-    }
-
-    /**
-     * @param $verb string one of created, updated, deleted
-     * @param $type string one of button, action, condition
-     * @param $id string The identifier of the $type (could be an actual ID, a name, etc)
-     *
-     * @return string A Wordpress success notice with all details filled out
-     */
-    public static function cnb_admin_get_success_message( $verb, $type, $id ) {
-        return '<div class="notice-success notice is-dismissible"><p>
-                Your ' . $type . ' <strong>' . esc_html( $id ) . '</strong> has been ' . $verb . ' at <strong>' . CnbAppRemote::cnb_get_api_base() . '</strong>!
-            </p></div>';
     }
 
     /**
@@ -343,7 +305,7 @@ class CnbAdminCloud {
         if (!($result instanceof WP_Error)) { return ''; }
 
         $error_codes = $result->get_error_codes();
-        $codes = 'Technical details: <br />';
+        $codes = '<p>Technical details:</p>';
         foreach ($error_codes as $error_code) {
             if ( $result->get_error_message( $error_code ) === '' ) {
                 $codes .= '<p>Error code: <code>' . esc_html( $error_code ) . '.</code></p>';
@@ -366,7 +328,7 @@ class CnbAdminCloud {
             }
         }
 
-        return '<p>' . $codes . $additional_details . '</p>';
+        return  $codes . $additional_details;
 
     }
 
@@ -377,35 +339,52 @@ class CnbAdminCloud {
      * @param $extra_info string Allows for some extra details to be added to the error message.
      *                          This contains HTML and should be escaped already when passed through.
      *
-     * @return string A Wordpress error notice with all details filled out  (Content has been escaped already)
+     * @return CnbNotice A Wordpress error notice with all details filled out  (Content has been escaped already)
      */
     public static function cnb_admin_get_error_message( $verb, $type, $result, $extra_info = '' ) {
         $error_details = self::cnb_admin_get_error_message_details( $result );
+        $message = '<p>We could not ' . $verb . ' the ' . $type . ' ' . $extra_info . ' :-(.</p>' . $error_details;
+        return new CnbNotice('error', $message);
+    }
 
-        return '<div class="notice-error notice"><p>We could not ' . $verb . ' the ' . $type . ' ' . $extra_info . ' :-(.</p>
-            ' . $error_details . '</div>';
+    /**
+     * @param $verb string one of created, updated, deleted
+     * @param $type string one of button, action, condition
+     * @param $id string The identifier of the $type (could be an actual ID, a name, etc)
+     *
+     * @return CnbNotice A WordPress success notice with all details filled out
+     */
+    public static function cnb_admin_get_success_message( $verb, $type, $id ) {
+        global $cnb_options;
+        $advanced = '';
+        if (isset($cnb_options['advanced_view']) && $cnb_options['advanced_view'] == 1) {
+            $advanced = ' at <strong>' . CnbAppRemote::cnb_get_api_base() . '</strong>';
+        }
+        $message = '<p>Your ' . $type . ' <strong>' . esc_html( $id ) . '</strong> has been ' . $verb . $advanced . '!</p>';
+        $notice = new CnbNotice('success', $message);
+        $notice->dismissable = true;
+        return $notice;
     }
 
     /**
      *
-     * Update the CallNowButton Cloud with a domain matching the Wordpress Domain
+     * Update the CallNowButton Cloud with a domain matching the WordPress Domain
      *
      * @param $cnb_user
      *
-     * @return array Array of Notifications
+     * @return array Array of CnbNotice
      */
     public static function cnb_wp_create_domain( $cnb_user ) {
         $cnb_cloud_notifications = array();
 
         if ( $cnb_user instanceof WP_Error ) {
-            array_push( $cnb_cloud_notifications,
-                '<div class="notice-error notice"><p>Cloud hosting is enabled, but needs to be configured.</p></div>' );
-
+            $notice = new CnbNotice('error', 'Cloud hosting is enabled, but needs to be configured.');
+            array_push( $cnb_cloud_notifications, $notice);
             return $cnb_cloud_notifications;
         }
 
-        array_push( $cnb_cloud_notifications,
-            '<div class="notice-success notice is-dismissible"><p>Cloud hosting is successfully connected.</p></div>' );
+        $notice = new CnbNotice('success', '<p>Successfully connected to your Call Now Button account.</p>', true);
+        array_push( $cnb_cloud_notifications,$notice);
 
         $cnb_cloud_create_domain_check = CnbAppRemote::cnb_remote_get_wp_domain();
         if ( $cnb_cloud_create_domain_check instanceof WP_Error ) {
@@ -425,8 +404,9 @@ class CnbAdminCloud {
      */
     public static function cnb_remote_create_wp_domain( &$cnb_cloud_notifications ) {
         global $cnb_options;
+        $cnbAppRemote = new CnbAppRemote();
         $domain = array(
-            'name'               => CnbAppRemote::cnb_clean_site_url(),
+            'name'               => $cnbAppRemote->cnb_clean_site_url(),
             'timezone'           => wp_timezone_string(),
             'trackGA'            => isset($cnb_options['tracking'] ) && $cnb_options['tracking'] != 0,
             'trackConversion'    => isset($cnb_options['conversions'] ) && $cnb_options['conversions'] != 0,
@@ -443,17 +423,36 @@ class CnbAdminCloud {
     /**
      * Update the CallNowButton Cloud with the current settings
      *
-     * @return array Array of Notifications
+     * @return array Array of CnbNotice
      */
     public static function cnb_wp_migrate_button() {
         global $cnb_options;
-
         $cnb_cloud_notifications = array();
 
+        // We can skip all this if the phonenumber is empty and the button is disabled
+        if (empty($cnb_options['number'])) {
+            $url              = admin_url( 'admin.php' );
+            $button_overview_link =
+                add_query_arg(
+                    array(
+                        'page'   => 'call-now-button',
+                    ),
+                    $url );
+            $button_overview_url  = esc_url( $button_overview_link );
+
+            $notice = new CnbNotice('success', '<p><span class="dashicons dashicons-cloud-saved"></span>
+            Congratulations, you have successfully activated the cloud version!
+            Click <a href="' . $button_overview_url . '">here</a> to create your first button.</p>');
+            array_push( $cnb_cloud_notifications, $notice);
+
+            return $cnb_cloud_notifications;
+        }
+
+        $cnbAppRemote = new CnbAppRemote();
         $cnb_user = CnbAppRemote::cnb_remote_get_user_info();
         if ( $cnb_user instanceof WP_Error ) {
-            array_push( $cnb_cloud_notifications,
-                '<div class="notice-error notice"><p>Cloud hosting is enabled, but needs to be configured.</p></div>' );
+            $notice = new CnbNotice('error', 'Cloud hosting is enabled, but needs to be configured.');
+            array_push( $cnb_cloud_notifications,$notice);
 
             return $cnb_cloud_notifications;
         }
@@ -461,18 +460,22 @@ class CnbAdminCloud {
         // Initialize the cloud
         $domain = CnbAppRemote::cnb_remote_get_wp_domain();
         if ( $domain instanceof WP_Error ) {
-            array_push( $cnb_cloud_notifications,
-                '<div class="notice-error notice"><p>Cloud hosting is enabled, but there is no domain matching ' . CnbAppRemote::cnb_clean_site_url() . '</p></div>' );
+            $notice = new CnbNotice('error', 'Cloud hosting is enabled, but there is no domain matching ' . $cnbAppRemote->cnb_clean_site_url());
+            array_push( $cnb_cloud_notifications, $notice);
         }
 
+        /**
+         * During migration, we don't care about notifications
+         */
+        $ignore_notifications = array();
         // 1: Create action
-        $action = self::cnb_wp_create_action( $cnb_cloud_notifications, $cnb_options );
+        $action = self::cnb_wp_create_action( $ignore_notifications, $cnb_options );
 
         // 2: Create condition
-        $condition = self::cnb_wp_create_condition( $cnb_cloud_notifications, $cnb_options );
+        $condition = self::cnb_wp_create_condition( $ignore_notifications, $cnb_options );
 
         // 3: Create button
-        $button = self::cnb_wp_create_button( $cnb_cloud_notifications, $domain, $action, $condition, $cnb_options );
+        $button = self::cnb_wp_create_button( $ignore_notifications, $domain, $action, $condition, $cnb_options );
 
         if ( ! ( $button instanceof WP_Error ) ) {
             $url              = admin_url( 'admin.php' );
@@ -486,10 +489,10 @@ class CnbAdminCloud {
                     $url );
             $button_edit_url  = esc_url( $button_edit_link );
 
-            array_push( $cnb_cloud_notifications,
-                '<div class="notice notice-success"><p><span class="dashicons dashicons-cloud-saved"></span>
-            Congratulations, you have successfully migrated your Button to the cloud version!
-            Click <a href="' . $button_edit_url . '">here</a> to edit your button.</p></div>' );
+            $notice = new CnbNotice('success', '<p><span class="dashicons dashicons-cloud-saved"></span>
+            Congratulations! You are now using the Call Now Button cloud version!
+            Click <a href="' . $button_edit_url . '">here</a> to edit your button.</p>');
+            array_push( $cnb_cloud_notifications, $notice);
         }
 
         return $cnb_cloud_notifications;
@@ -501,7 +504,7 @@ class CnbAdminCloud {
             'actionValue'     => $options['number'],
             'labelText'       => $options['text'],
             'backgroundColor' => $options['color'],
-            'iconcolor'       => $options['iconcolor'],
+            'iconColor'       => $options['iconcolor'],
             'iconEnabled'     => isset( $options['hideIcon'] ) && $options['hideIcon'] == 1 ? false : true,
             'schedule'        => array(
                 'showAlways' => true
@@ -518,7 +521,7 @@ class CnbAdminCloud {
         }
 
         $condition = array(
-            'conditionType' => 'url',
+            'conditionType' => 'URL',
             'filterType'    => 'EXCLUDE',
             'matchType'     => 'EXACT',
             'matchValue'    => get_home_url(),
@@ -529,13 +532,13 @@ class CnbAdminCloud {
 
     /**
      *
-     * @param $cnb_cloud_notifications
+     * @param $cnb_cloud_notifications CnbNotice[]
      * @param $domain
      * @param $action
      * @param $condition
      * @param $options
      *
-     * @return mixed|WP_Error
+     * @return CnbButton|WP_Error
      */
     public static function cnb_wp_create_button( &$cnb_cloud_notifications, $domain, $action, $condition, $options ) {
         $appearance = 'default';
@@ -599,7 +602,7 @@ class CnbAdminCloud {
         $button = array(
             'name'       => 'Button created via Wordpress plugin',
             'domain'     => $domain->id,
-            'active'     => true,
+            'active'     => false,
             'actions'    => $actions,
             'conditions' => $conditions,
             'type'       => $type,
@@ -616,8 +619,8 @@ class CnbAdminCloud {
     /**
      * NOTE: Currently only be called via button-overview, for a specific listing use case
      *
-     * @param array $button The button array as created by the button-overview table class
-     * @param int $max (optional) The maximum amount of Actions to retrieve
+     * @param $button array The button array as created by the button-overview table class
+     * @param $max int (optional) The maximum amount of Actions to retrieve
      *
      * @return array Array of Action objects, between 0 and $max items
      */

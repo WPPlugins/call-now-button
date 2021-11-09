@@ -113,6 +113,11 @@ table.form-table.nav-tab-active,
 .notice table.form-table {
 	display: initial;
 }
+.notice > form {
+    margin: .5em 0;
+    padding: 2px;
+}
+
 #TB_window .cnb-button-name-field,
 .cnb-button-name-field.nav-tab-active {
 	display: block;
@@ -246,3 +251,66 @@ input[type='range'] {
 .cnb-version {
 	font-weight: 200;
 }
+.cnb_type_selector .cnb_type_selector_item {
+	transition: all 0.5s;
+	opacity: 0.3;
+	filter: grayscale(1);
+	cursor: pointer;
+}
+.cnb_type_selector .cnb_type_selector_active {
+	opacity: 1;
+	filter: grayscale(0);
+}
+.cnb-flexbox {
+	display: flex;
+	justify-content:center;
+}
+.cnb-flexbox > * {
+	flex: 1 1 0px;
+}
+/* Pricing page */
+  .cnb-price-plans {
+    max-width:1000px;
+    margin: 0 auto 50px;
+  }
+  .cnb-price-plans .pricebox {
+    text-align:center;
+    padding:10px;
+    margin:10px;
+  }
+  .cnb-price-plans .pricebox h3 {
+    border-bottom:2px solid #ccc;
+    margin-bottom:0.5em;
+    padding-bottom:0.5em
+  }
+  .cnb-price-plans .pricebox .benefit {
+    padding-bottom: 1em;
+  }
+  .cnb-price-plans .pricebox h3.yearly {
+    border-bottom:2px solid #2271b1;
+  }
+  .cnb-price-plans .plan-amount {
+    margin:20px 0;
+    font-weight:700;
+  }
+  .cnb-price-plans .euros {
+    font-size:4em;
+  }
+  .cnb-price-plans .billingprice,
+  .cnb-price-plans .timeframe {
+    margin: 20px 0;
+    color:#999;
+    font-size:80%;
+    font-weight: normal;
+  }
+  .cnb-price-plans .currency {
+    font-size:150%;
+    color:#444;
+    font-weight: normal;
+  }
+  .cnb-price-plans .currency-box {
+  	display:none;
+  }
+  .cnb-price-plans .currency-box.currency-box-active {
+  	display: flex;
+  }

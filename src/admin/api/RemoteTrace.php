@@ -44,7 +44,7 @@ class RemoteTrace {
     }
 
     /**
-     * @param bool $cacheHit
+     * @param $cacheHit boolean
      */
     public function setCacheHit( $cacheHit ) {
         // phpcs:ignore

@@ -1,5 +1,6 @@
 <?php
 require_once dirname( __FILE__ ) . '/notices.php';
+require_once dirname( __FILE__ ) . '/../admin/settings.php';
 
 /**
  * Returns the default values for a (legacy) Button
@@ -162,7 +163,9 @@ function svg($color, $icon) {
  * @return bool
  */
 function isButtonActive($cnb_options) {
-    return isset($cnb_options['active']) && $cnb_options['active'] == 1;
+    $active = isset($cnb_options['active']) && $cnb_options['active'] == 1;
+    $cloud =  isset($cnb_options['cloud_enabled']) && $cnb_options['cloud_enabled'] == 1;
+    return $active || $cloud;
 }
 
 function getZindexMap() {
@@ -252,38 +255,81 @@ function cnb_get_button_id() {
     return filter_input( INPUT_GET, 'id', FILTER_SANITIZE_STRING );
 }
 
+/**
+ * @return CnbNotice[]
+ */
 function cnb_get_cloud_notices() {
     global $cnb_options;
 
+    $notices = array();
     if (isset($cnb_options['cloud_enabled']) && $cnb_options['cloud_enabled'] == 1) {
-        // TODO - These 3 REMOTE calls are VERY expensive
+
         $cnb_user = CnbAppRemote::cnb_remote_get_user_info();
+        $cnb_cloud_buttons_this_domain = array();
+
         if ($cnb_user instanceof WP_Error) {
-            return array(cnb_settings_get_account_missing_notice($cnb_user));
+            if ($cnb_user->get_error_code() === 'CNB_API_NOT_SETUP_YET') {
+                // Notice: You're almost there! (enter API key)
+                cnb_settings_get_account_missing_notice();
+            } else if ($cnb_user->get_error_code() === 'CNB_API_KEY_INVALID') {
+                // Notice: API key is incorrect
+                cnb_settings_api_key_invalid_notice();
+            } else {
+                // Notice: something went wrong
+                cnb_generic_error_notice( $cnb_user );
+            }
+        } else {
+            $cnb_cloud_domain = CnbAppRemote::cnb_remote_get_wp_domain();
+            if ( $cnb_cloud_domain instanceof WP_Error ) {
+                // Notice: Domain not found yet
+                //cnb_settings_get_domain_missing_notice( $cnb_cloud_domain );
+
+                // Instead, create the domain
+                $_notices = CnbAdminCloud::cnb_wp_create_domain( $cnb_user );
+                $notices = array_merge($notices, $_notices);
+
+                // Fix for https://github.com/callnowbutton/wp-plugin/issues/295
+                // We also need to refetch the domain since it is a WP_Error at the moment,
+                // Since it as just created, we can just refetch it.
+                $cnb_cloud_domain = CnbAppRemote::cnb_remote_get_wp_domain();
+            }
+
+            // Check if any buttons are for the current WP domain
+            $cnb_cloud_buttons = CnbAppRemote::cnb_remote_get_buttons();
+            if ( $cnb_cloud_buttons instanceof WP_Error ) {
+                // Could not retrieve Buttons
+                cnb_settings_get_buttons_missing_notice( $cnb_cloud_buttons );
+            } else if ( $cnb_cloud_buttons !== null ) {
+                $cnb_cloud_buttons_this_domain = array_filter( $cnb_cloud_buttons, function ( $button ) use ( $cnb_cloud_domain ) {
+                    // Fix for https://github.com/callnowbutton/wp-plugin/issues/295
+                    if (is_wp_error($cnb_cloud_domain)) return false;
+                    return $button->domain === $cnb_cloud_domain->id;
+                } );
+            }
         }
 
         $cnb_cloud_domain = CnbAppRemote::cnb_remote_get_wp_domain();
-        if ($cnb_cloud_domain instanceof WP_Error) {
-            return array(cnb_settings_get_domain_missing_notice($cnb_cloud_domain));
-        }
+        $migration_done = get_option('cnb_cloud_migration_done');
+        if ( !is_wp_error($cnb_cloud_domain)
+             && count($cnb_cloud_buttons_this_domain) === 0
+             && !$migration_done) {
+            // Notice: Creating your first button
+            //cnb_settings_get_button_missing_notice();
 
-        // Check if any buttons are for the current WP domain
-        $cnb_cloud_buttons = CnbAppRemote::cnb_remote_get_buttons();
-        if ($cnb_cloud_buttons instanceof WP_Error) {
-            return array(cnb_settings_get_buttons_missing_notice($cnb_cloud_buttons));
-        }
+            // Instead, migrate the button
+            $_notices = CnbAdminCloud::cnb_wp_migrate_button();
+            $notices = array_merge($notices, $_notices);
 
-        $cnb_cloud_buttons_this_domain = array_filter($cnb_cloud_buttons, function ($button) use ($cnb_cloud_domain) {
-            return $button->domain === $cnb_cloud_domain->id;
-        });
-
-        if ( ! ( $cnb_cloud_domain instanceof WP_Error ) && count( $cnb_cloud_buttons_this_domain ) === 0 ) {
-            return array(cnb_settings_get_button_missing_notice());
+            // We should really only do this once, so we need to save something in the settings to stop continious migration.
+            add_option('cnb_cloud_migration_done', true);
         }
     }
-    return array();
+    return $notices;
 }
 
+/**
+ * @return CnbNotice[]
+ */
 function cnb_get_notices() {
     $transient_id = filter_input( INPUT_GET, 'tid', FILTER_SANITIZE_STRING );
 
@@ -302,7 +348,7 @@ function cnb_get_notices() {
         delete_transient('cnb-options');
     }
 
-    return array_merge($notices, cnb_get_cloud_notices());
+    return $notices;
 }
 
 /**
@@ -352,6 +398,7 @@ if (!function_exists('wp_generate_uuid4')) {
         );
     }
 }
+
 function cnb_array_column($array, $column_key, $index_key = null) {
     if (version_compare(PHP_VERSION, '7.0.0', '>=')) {
         // phpcs:ignore
@@ -375,4 +422,36 @@ function cnb_timestamp_to_string($timestamp){
         return date("r", $timestamp->seconds);
     }
     return $timestamp;
+}
+
+/***
+ * To ensure arrays are properly sanitized to WordPress Codex standards,
+ * they encourage usage of sanitize_text_field(). That only works with a single
+ * variable (string). This function allows for a full blown array to get sanitized
+ * properly, while sanitizing each individual value in a key -> value pair.
+ *
+ * Source: https://wordpress.stackexchange.com/questions/24736/wordpress-sanitize-array
+ * Author: Broshi, answered Feb 5 '17 at 9:14
+ * Via:    https://developer.wordpress.org/reference/functions/sanitize_text_field/
+ */
+function cnb_wporg_recursive_sanitize_text_field( $array ) {
+    foreach ( $array as $key => &$value ) {
+        if ( is_array( $value ) ) {
+            $value = cnb_wporg_recursive_sanitize_text_field( $value );
+        } else {
+            $value = sanitize_text_field( $value );
+        }
+    }
+    return $array;
+}
+
+/**
+ * Same as check_ajax_referer, but does not die() by default
+ * @param string $action
+ * @param bool $query_arg
+ * @param bool $die
+ * @return false|int|mixed|void
+ */
+function cnb_check_ajax_referer($action, $query_arg=false, $die=false) {
+    return check_ajax_referer($action, $query_arg, $die);
 }

@@ -5,6 +5,7 @@ require_once dirname( __FILE__ ) . '/api/CnbAdminCloud.php';
 require_once dirname( __FILE__ ) . '/partials/admin-functions.php';
 require_once dirname( __FILE__ ) . '/partials/admin-header.php';
 require_once dirname( __FILE__ ) . '/partials/admin-footer.php';
+require_once dirname( __FILE__ ) . '/condition-edit.php';
 
 if(!class_exists('WP_List_Table')) {
     require_once( ABSPATH . 'wp-admin/includes/class-wp-list-table.php' );
@@ -12,6 +13,28 @@ if(!class_exists('WP_List_Table')) {
 
 function cnb_add_header_condition_overview() {
     echo 'Conditions ';
+}
+
+function cnb_conditions_after_header() {
+// Only add the "Add new" action in the overview part
+    $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
+    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
+    $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
+    if ($id === null || ($action != 'new' && $action != 'edit')) {
+        // Create link
+        $url = admin_url('admin.php');
+        $new_link =
+            add_query_arg(
+                array(
+                    'page' => 'call-now-button-conditions',
+                    'action' => 'new',
+                    'id' => 'new',
+                    'bid' => $bid),
+                $url);
+        $new_url = esc_url($new_link);
+
+        echo '<a href="' . $new_url . '" class="page-title-action">Add New</a>';
+    }
 }
 
 class Cnb_Condition_List_Table extends WP_List_Table {
@@ -239,7 +262,7 @@ class Cnb_Condition_List_Table extends WP_List_Table {
         $value = !empty($item['conditionType']) ? $item['conditionType'] : '<em>No value</em>';
         return sprintf(
             '%1$s %2$s',
-            '<a href="'.$edit_url.'">'.esc_html($value) . '</a>',
+            '<strong><a class="row-title" href="'.$edit_url.'">'.esc_html($value) . '</a></strong>',
             $this->row_actions($actions)
         );
     }
@@ -265,7 +288,7 @@ class Cnb_Condition_List_Table extends WP_List_Table {
                             $entity = array('id' => $entityId);
                             CnbAppRemote::cnb_remote_delete_condition( $entity );
                         }
-                        echo '<div class="notice-success notice"><p>' . count($entityIds) . ' Condition(s) deleted</p></div>';
+                        CnbAdminNotices::get_instance()->renderSuccess(count($entityIds) . ' Condition(s) deleted.');
                         break;
                 }
             }
@@ -273,25 +296,40 @@ class Cnb_Condition_List_Table extends WP_List_Table {
     }
 }
 
-function cnb_action_after_header() {
-// Only add the "Add new" action in the overview part
-    $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
-    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
-    $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
-    if ($id === null || ($action != 'new' && $action != 'edit')) {
-        // Create link
-        $url = admin_url('admin.php');
-        $new_link =
-            add_query_arg(
-                array(
-                    'page' => 'call-now-button-conditions',
-                    'action' => 'new',
-                    'id' => 'new',
-                    'bid' => $bid),
-                $url);
-        $new_url = esc_url($new_link);
+function cnb_delete_condition() {
+    if (isset($_REQUEST['_wpnonce']) && !empty($_REQUEST['_wpnonce'])) {
+        $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
+        $nonce = filter_input(INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING);
+        $action = 'cnb_delete_condition';
 
-        echo '<a href="' . $new_url . '" class="page-title-action">Add New</a>';
+        if (wp_verify_nonce($nonce, $action)) {
+            $cnb_cloud_notifications = array();
+            // If a button is set, remove this ID from the conditions array
+            $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
+            if ($bid !== null) {
+                // Get the button
+                $button = CnbAppRemote::cnb_remote_get_button( $bid );
+
+                // Remove the current Condition
+                $pos = array_search($id, $button->conditions);
+                unset($button->conditions[$pos]);
+
+                // Convert to array and update
+                $button_array = json_decode(json_encode($button), true);
+                CnbAdminCloud::cnb_update_button( $cnb_cloud_notifications, $button_array );
+            }
+
+            CnbAdminCloud::cnb_delete_condition( $cnb_cloud_notifications, $id );
+            $adminNotices = CnbAdminNotices::get_instance();
+
+            foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
+                $adminNotices->renderNotice($cnb_cloud_notification);
+            }
+        }
+    }
+
+    function no_items() {
+        _e( 'No conditions found.' );
     }
 }
 
@@ -300,70 +338,29 @@ function cnb_action_after_header() {
  */
 function cnb_admin_page_condition_overview_render() {
     $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
-    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
     if ($id === null) {
         cnb_admin_page_condition_overview_render_list();
-    } else {
-        switch ($action) {
-            case 'new':
-            case 'edit':
-                require_once dirname( __FILE__ ) . '/condition-edit.php';
-                cnb_admin_page_condition_edit_render();
-                break;
-            case 'delete':
-                if (isset($_REQUEST['_wpnonce']) && !empty($_REQUEST['_wpnonce'])) {
-                    $nonce = filter_input(INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING);
-                    $action = 'cnb_delete_condition';
+        return;
+    }
 
-                    if (wp_verify_nonce($nonce, $action)) {
-                        $cnb_cloud_notifications = array();
-                        // If a button is set, remove this ID from the conditions array
-                        $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
-                        if ($bid !== null) {
-                            // Get the button
-                            $button = CnbAppRemote::cnb_remote_get_button( $bid );
-
-                            // Remove the current Condition
-                            $pos = array_search($id, $button->conditions);
-                            unset($button->conditions[$pos]);
-
-                            // Convert to array and update
-                            $button_array = json_decode(json_encode($button), true);
-                            CnbAdminCloud::cnb_update_button( $cnb_cloud_notifications, $button_array );
-                        }
-
-                        CnbAdminCloud::cnb_delete_condition( $cnb_cloud_notifications, $id );
-
-                        foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
-                            echo $cnb_cloud_notification;
-                        }
-                        if ($bid !== null) {
-                            // Create link
-                            // Create link
-                            $url = admin_url('admin.php');
-                            $new_link =
-                                add_query_arg(
-                                    array(
-                                        'page' => 'call-now-button',
-                                        'action' => 'edit',
-                                        'id' => $bid,
-                                        'tab' => 'visibility'),
-                                    $url);
-                            $new_url = esc_url_raw($new_link);
-                            echo '<div class="notice-success notice"><p>';
-                            echo '<p>You will be redirected back to the Button overview in 5 seconds...</p><p>Or click here to go immediately: <a href="'.$new_url.'">'.$new_url.'</a></p>';
-                            echo '<script type="text/javascript">setTimeout(function(){location.href="' . $new_url .'"} , 5000);   </script>';
-                            echo '</p></div>';
-                        } else {
-                            cnb_admin_page_condition_overview_render_list();
-                        }
-                    }
-                }
-                break;
-        }
+    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
+    switch ($action) {
+        case 'new':
+        case 'edit':
+            cnb_admin_page_condition_edit_render();
+            break;
+        case 'delete':
+            cnb_delete_condition();
+            cnb_admin_page_condition_overview_render_list();
+            break;
     }
 }
 
+/**
+ * @param $cnb_notices CnbNotice[]
+ *
+ * @return array
+ */
 function cnb_admin_page_condition_overview_bid(&$cnb_notices) {
     $bid = !empty($_GET['bid']) ? sanitize_text_field($_GET['bid']) : null;
     $args = array();
@@ -374,35 +371,33 @@ function cnb_admin_page_condition_overview_bid(&$cnb_notices) {
 
     if ($button && !($button instanceof WP_Error)) {
         $args['button'] = $button;
-        $cnb_notices[] = '<div class="notice notice-info"><p>Only conditions for Button ID <code>'.esc_html($button->id).'</code> (<strong>'.esc_html($button->name).'</strong>) are shown</p></div>';
+        $notice = new CnbNotice('info', 'Only conditions for Button ID <code>'.esc_html($button->id).'</code> (<strong>'.esc_html($button->name).'</strong>) are shown.');
+        $cnb_notices[] = $notice;
     }
     return $args;
 }
+
 function cnb_admin_page_condition_overview_render_list() {
-    global $cnb_options, $cnb_settings;
-
-    add_action('cnb_header', 'cnb_add_header_condition_overview');
-
     $cnb_notices = cnb_get_notices();
-    $cnb_changelog = cnb_get_changelog();
 
     $args = cnb_admin_page_condition_overview_bid($cnb_notices);
     //Prepare Table of elements
     $wp_list_table = new Cnb_Condition_List_Table($args);
     $data = $wp_list_table->prepare_items();
 
-    if ($data instanceof WP_Error) {
-        $cnb_notices[] = cnb_admin_header_get_cloud_error($data);
-    }
+    add_action('cnb_header_name', 'cnb_add_header_condition_overview');
 
-    echo '<div class="wrap">';
-    cnb_admin_header($cnb_options, $cnb_settings, $cnb_notices, $cnb_changelog);
+    if ($data instanceof WP_Error) {
+        cnb_api_key_invalid_notice($data);
+    } else {
+        add_action('cnb_after_header', 'cnb_conditions_after_header');
+    }
+    do_action('cnb_header');
 
     echo '<form id="wp_list_event" method="post">';
 
     //Table of elements
     $wp_list_table->display();
     echo '</form>';
-    cnb_admin_footer();
-    echo '</div>';
+    do_action('cnb_footer');
 }

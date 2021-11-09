@@ -1,7 +1,8 @@
 <?php
 
 function cnb_get_active_tab_name() {
-    return isset($_GET['tab']) ? filter_input( INPUT_GET, 'tab', FILTER_SANITIZE_STRING ) : 'basic_options';
+    // using filter_var instead of filter_input so we can do some "just in time" rewriting of the tab variable if needed
+    return isset($_GET['tab']) ? filter_var( $_GET['tab'], FILTER_SANITIZE_STRING ) : 'basic_options';
 }
 function cnb_is_active_tab($tab_name) {
     $active_tab = cnb_get_active_tab_name();
@@ -10,7 +11,8 @@ function cnb_is_active_tab($tab_name) {
 
 function cnb_get_changelog() {
     return array(
-        '0.4.7' => 'Small UI improvements',        
+        '0.5.0' => 'Better button creation flow, UI improvements, small fixes',
+        '0.4.7' => 'Small UI improvements',
         '0.4.2' => 'Button styling adjustments, security improvements',
         '0.4.0' => array(
             'Text bubbles for standard buttons',
@@ -41,8 +43,8 @@ function cnb_get_changelog() {
 function cnb_get_button_types() {
     return array(
         'SINGLE' => 'Single button',
-        'FULL' => 'Button bar',
-        'MULTI' => 'Multi button',
+        'FULL' => 'Buttonbar',
+        'MULTI' => 'Multibutton',
     );
 }
 

@@ -5,7 +5,7 @@ Tags: call button, click to call, convert, call now button, contact button
 Requires at least: 3.9
 Requires PHP: 5.4
 Tested up to: 5.8
-Stable tag: 0.4.7
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,11 @@ This is coming before the end of this year. We're currently looking for testers 
 
 
 == Changelog ==
+= 0.5.0  =
+* Button enablement is back in the creation view
+* Small UI improvements
+* Backend improvements
+
 = 0.4.7  =
 * Added notice bar for live buttons without a phone number entered
 

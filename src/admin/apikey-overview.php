@@ -6,11 +6,15 @@ require_once dirname( __FILE__ ) . '/partials/admin-functions.php';
 require_once dirname( __FILE__ ) . '/partials/admin-header.php';
 require_once dirname( __FILE__ ) . '/partials/admin-footer.php';
 
+if(!class_exists('WP_List_Table')) {
+    require_once( ABSPATH . 'wp-admin/includes/class-wp-list-table.php' );
+}
+
 function cnb_add_header_apikey_overview() {
     echo 'API keys ';
 }
 
-function cnb_add_new_modal_action() {
+function cnb_add_new_apikey_modal_action() {
     $url = admin_url('admin.php');
     $new_link =
         add_query_arg(
@@ -76,10 +80,6 @@ function cnb_admin_page_apikey_create_process() {
             'back_link' => 'admin.php?page=' . $cnb_slug_base,
         ) );
     }
-}
-
-if(!class_exists('WP_List_Table')) {
-    require_once( ABSPATH . 'wp-admin/includes/class-wp-list-table.php' );
 }
 
 class Cnb_Apikey_List_Table extends WP_List_Table {
@@ -183,7 +183,7 @@ class Cnb_Apikey_List_Table extends WP_List_Table {
             case 'id':
                 return '<code>' . esc_html($item[ $column_name ]) . '</code>';
             case 'name':
-                return esc_html($item[ $column_name ]);
+                return '<strong>' . esc_html($item[ $column_name ]) . '</strong>';
             case 'created':
             case 'lastUsed':
             case 'updateTime':
@@ -265,92 +265,77 @@ class Cnb_Apikey_List_Table extends WP_List_Table {
                             $apikey = array('id' => $apikeyId);
                             CnbAppRemote::cnb_remote_delete_apikey( $apikey );
                         }
-                        echo '<div class="notice-success notice"><p>' . count($apikeyIds) . ' Api key(s) deleted</p></div>';
+                        CnbAdminNotices::get_instance()->renderSuccess('<p>' . count($apikeyIds) . ' Api key(s) deleted.</p>');
                         break;
                 }
             }
         }
     }
-}
 
-function cnb_after_header() {
-    // Only add the "Add new" action in the overview part
-    $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
-    $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
-    if ($id === null || ($action != 'new' && $action != 'edit')) {
-        // Create link
-        $url = admin_url('admin.php');
-        $new_link =
-            add_query_arg(
-                array(
-                    'page' => 'call-now-button-apikeys',
-                    'action' => 'new',
-                    'id' => 'new'),
-                $url);
-        $new_url = esc_url($new_link);
-
-        echo '<a href="' . $new_url . '" class="page-title-action">Add New</a>';
+    function no_items() {
+        _e( 'No API keys found.' );
     }
 }
 
+function cnb_delete_apikey() {
+    if (isset($_REQUEST['_wpnonce']) && !empty($_REQUEST['_wpnonce'])) {
+        $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
+        $nonce = filter_input(INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING);
+        $action = 'cnb_delete_apikey';
+
+        if (wp_verify_nonce($nonce, $action)) {
+            $adminNotices = CnbAdminNotices::get_instance();
+            $cnb_cloud_notifications = array();
+            CnbAdminCloud::cnb_delete_apikey( $cnb_cloud_notifications, $id );
+            foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
+                $adminNotices->renderNotice($cnb_cloud_notification);
+            }
+        }
+    }
+}
 /**
  * Main entrypoint, used by `call-now-button.php`.
  */
 function cnb_admin_page_apikey_overview_render() {
     $id = !empty($_GET['id']) ? sanitize_text_field($_GET['id']) : null;
     $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
+
     if ($id === null || $action === null) {
         cnb_admin_page_apikey_overview_render_list();
-    } else {
-        switch ($action) {
-            case 'delete':
-                if (isset($_REQUEST['_wpnonce']) && !empty($_REQUEST['_wpnonce'])) {
-                    $nonce = filter_input(INPUT_GET, '_wpnonce', FILTER_SANITIZE_STRING);
-                    $action = 'cnb_delete_apikey';
+        return;
+    }
 
-                    if (wp_verify_nonce($nonce, $action)) {
-                        $cnb_cloud_notifications = array();
-                        CnbAdminCloud::cnb_delete_apikey( $cnb_cloud_notifications, $id );
-                        foreach ($cnb_cloud_notifications as $cnb_cloud_notification) {
-                            echo $cnb_cloud_notification;
-                        }
-                        cnb_admin_page_apikey_overview_render_list();
-                    }
-                }
-                break;
-        }
+    switch ($action) {
+        case 'delete':
+            cnb_delete_apikey();
+            cnb_admin_page_apikey_overview_render_list();
+            break;
     }
 }
 
 function cnb_admin_page_apikey_overview_render_list() {
-    global $cnb_options, $cnb_settings;
-
-    add_action('cnb_header', 'cnb_add_header_apikey_overview');
-
-    $cnb_notices = cnb_get_notices();
-    $cnb_changelog = cnb_get_changelog();
-
+    //Prepare Table of elements
     $wp_list_table = new Cnb_Apikey_List_Table();
     $data = $wp_list_table->prepare_items();
 
+    add_action('cnb_header_name', 'cnb_add_header_apikey_overview');
+
     if ($data instanceof WP_Error) {
-        $cnb_notices[] = cnb_admin_header_get_cloud_error($data);
+        cnb_api_key_invalid_notice($data);
     } else {
-        add_action('cnb_after_header', 'cnb_add_new_modal_action');
+        add_action('cnb_after_header', 'cnb_add_new_apikey_modal_action');
     }
 
-    echo '<div class="wrap">';
-    cnb_admin_header($cnb_options, $cnb_settings, $cnb_notices, $cnb_changelog);
+    do_action('cnb_header');
 
     echo '<form id="wp_list_event" method="post">';
-    //Prepare Table of elements
 
     //Table of elements
     $wp_list_table->display();
     echo '</form>';
-    cnb_admin_footer();
-    echo '</div>';
     cnb_admin_page_render_thickbox();
+
+    do_action('cnb_footer');
 }
 
 function cnb_admin_page_render_thickbox() {
