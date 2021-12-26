@@ -22,6 +22,8 @@ $cnb_options['api_caching'] = isset($cnb_options['api_caching']) && $cnb_options
 
 $plugin_title = apply_filters('cnb_plugin_title', CNB_NAME);
 $cnb_cloud_hosting = isset($cnb_options['cloud_enabled']) && $cnb_options['cloud_enabled'] == 1;
+$cloud_use_id = isset($cnb_options['cloud_use_id']) && !empty($cnb_options['cloud_use_id']) ? $cnb_options['cloud_use_id'] : 0;
+$use_cloud = $cnb_cloud_hosting && $cloud_use_id !== 0;
 
 // Used by settings
 $cnb_options['status'] = $cnb_cloud_hosting ? 'cloud' : ($cnb_options['active'] ? 'enabled' : 'disabled');
@@ -31,6 +33,7 @@ $cnb_options['status'] = $cnb_cloud_hosting ? 'cloud' : ($cnb_options['active'] 
  */
 function cnb_admin_styling() {
     wp_enqueue_style('cnb_styling');
+    wp_enqueue_style('wp-components');
 }
 
 function cnb_admin_button_overview() {
@@ -68,6 +71,16 @@ function cnb_admin_page_legacy_edit() {
     cnb_admin_page_legacy_edit_render();
 }
 
+function cnb_admin_page_legacy_upgrade() {
+    require_once dirname( __FILE__ ) . '/admin/legacy-upgrade.php';
+    cnb_admin_page_legacy_upgrade_render();
+}
+
+function cnb_admin_page_profile_edit() {
+    require_once dirname( __FILE__ ) . '/admin/settings-profile.php';
+    cnb_admin_page_profile_edit_render();
+}
+
 /**
  * Adds the plugin to the options menu
  */
@@ -76,7 +89,8 @@ function cnb_register_admin_pages() {
 
     $menu_page_function = $cnb_cloud_hosting ? 'cnb_admin_button_overview' : 'cnb_admin_page_legacy_edit';
 
-    $menu_page_title = $cnb_cloud_hosting ? 'Buttons' : 'Call Now Button';
+    // $menu_page_title = $cnb_cloud_hosting ? 'Buttons' : 'Call Now Button';
+    $menu_page_title = 'Call Now Button';
     $menu_page_position = $cnb_cloud_hosting ? 30 : 66;
 
     // Oldest WordPress only has "smartphone", no "phone" (this is added in a later version)
@@ -116,6 +130,11 @@ function cnb_register_admin_pages() {
             // Apikey overview
             $apikey_overview = add_submenu_page($cnb_slug_base, $plugin_title, 'API Keys', 'manage_options', $cnb_slug_base . '-apikeys', 'cnb_admin_page_apikey_overview');
             add_action('admin_print_styles-' . $apikey_overview, 'cnb_admin_styling');
+
+            // Profile edit
+            $profile = add_submenu_page($cnb_slug_base, $plugin_title, 'Profile', 'manage_options', $cnb_slug_base . '-profile', 'cnb_admin_page_profile_edit');
+            add_action('admin_print_styles-' . $profile, 'cnb_admin_styling');
+
         } else {
             // Fake out Action overview
             if (isset($_GET['page']) && $_GET['page'] === 'call-now-button-actions' && $_GET['action']) {
@@ -132,6 +151,9 @@ function cnb_register_admin_pages() {
         // Legacy edit
         $legacy_edit = add_submenu_page( $cnb_slug_base, $plugin_title, 'My button', 'manage_options', $cnb_slug_base, 'cnb_admin_page_legacy_edit' );
         add_action( 'admin_print_styles-' . $legacy_edit, 'cnb_admin_styling' );
+
+        $legacy_upgrade = add_submenu_page( $cnb_slug_base, $plugin_title, 'Unlock features', 'manage_options', $cnb_slug_base .'-upgrade', 'cnb_admin_page_legacy_upgrade' );
+        add_action( 'admin_print_styles-' . $legacy_upgrade, 'cnb_admin_styling' );
     }
 
     // Settings pages
@@ -328,6 +350,16 @@ function cnb_admin_create_apikey() {
 add_action( 'admin_post_cnb_create_apikey', 'cnb_admin_create_apikey' );
 
 /**
+ * Called when an API key is created via POST
+ */
+function cnb_admin_profile_edit() {
+    require_once dirname( __FILE__ ) . '/admin/settings-profile.php';
+    cnb_admin_profile_edit_process();
+}
+
+add_action( 'admin_post_cnb_profile_edit', 'cnb_admin_profile_edit' );
+
+/**
  * Called when the Settings page is migrating from Legacy to the cloud
  */
 function cnb_admin_migrate_to_cloud() {
@@ -350,9 +382,9 @@ $adminNotices = CnbAdminNotices::get_instance();
 // Render the Frontend
 if (!is_admin() && isButtonActive($cnb_options)) {
     $cnb_has_text = ($cnb_options['text'] == '') ? false : true;
-    $cnb_is_classic = isset($cnb_options['classic']) && $cnb_options['classic'] == 1 && !$cnb_has_text;
+    $cnb_is_classic = $cnb_options['classic'] == 1 && !$cnb_has_text;
 
-    $renderer = $cnb_cloud_hosting ? 'cloud' : ($cnb_is_classic ? 'classic' : 'modern');
+    $renderer = $use_cloud ? 'cloud' : ($cnb_is_classic ? 'classic' : 'modern');
 
     require_once dirname( __FILE__ ) . "/renderers/$renderer/wp_head.php";
     require_once dirname( __FILE__ ) . "/renderers/$renderer/wp_foot.php";

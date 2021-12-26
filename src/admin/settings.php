@@ -46,12 +46,6 @@ function cnb_settings_disallow_active_without_phone_number($input) {
  */
 function cnb_settings_options_validate($input) {
     $original_settings = get_option('cnb');
-    // When beta mode is disabled, disable the cloud as well
-    if (array_key_exists('cloud_beta_enabled', $input) && $input['cloud_beta_enabled'] == 0) {
-        $input['cloud_enabled'] = 0;
-        $input['status'] = 'enabled';
-        delete_option('cnb_cloud_migration_done');
-    }
 
     // Since "active" and "cloud_enabled" have been merged into "status", we have to deal with that
     if (array_key_exists('status', $input)) {
@@ -100,8 +94,16 @@ function cnb_settings_options_validate($input) {
     $updated_options = array_merge($original_settings, $input);
 
     // If the cloud is enabled, this is a fail-safe to ensure the user ID is set, even if it isn't
-    // explicitly set by the user YET. (since the whole "cnb[cloud_use_id] input field doesn't exist yet...
+    // explicitly set by the user YET. Since the whole "cnb[cloud_use_id]" input field doesn't exist yet...
     if (isset($updated_options['cloud_enabled']) && $updated_options['cloud_enabled'] == 1) {
+        $cloud_id = CnbAdminCloud::cnb_set_default_option_for_cloud( $updated_options );
+        // Normally, this returns null, since there is a cnb[cloud_use_id].
+        if ($cloud_id != null) {
+            $updated_options['cloud_use_id'] = $cloud_id;
+        }
+    }
+    if (!empty($original_settings['api_key']) && !empty($input['api_key']) && $original_settings['api_key'] !== $input['api_key']) {
+        unset($updated_options['cloud_use_id']);
         $cloud_id = CnbAdminCloud::cnb_set_default_option_for_cloud( $updated_options );
         // Normally, this returns null, since there is a cnb[cloud_use_id].
         if ($cloud_id != null) {
@@ -131,45 +133,6 @@ function cnb_settings_options_validate($input) {
     set_transient($transient_id, $messages, HOUR_IN_SECONDS);
 
     return $updated_options;
-}
-
-/**
- * Only true if beta is in the URL or beta mode is enabled via the options
- * @return bool
- */
-function cnb_is_beta_user_via_url() {
-    return filter_input( INPUT_GET, 'beta', FILTER_SANITIZE_STRING ) !== null;
-}
-
-/**
- * @param $cnb_options array Regular 'cnb' options
- *
- * @return bool
- */
-function cnb_is_beta_user_via_options($cnb_options) {
-    return is_array($cnb_options) && array_key_exists('cloud_beta_enabled', $cnb_options) && $cnb_options['cloud_beta_enabled'] == 1;
-}
-
-/**
- * @param $cnb_options array Regular 'cnb' options
- *
- * @return bool
- */
-function cnb_is_beta_user_via_url_only($cnb_options) {
-    $beta_url = cnb_is_beta_user_via_url();
-    $beta_options = cnb_is_beta_user_via_options($cnb_options);
-    return $beta_url && !$beta_options;
-}
-/**
- * Only true if beta is in the URL or beta mode is enabled via the options
- * @param $cnb_options array Regular 'cnb' options
- * @return bool
- */
-function cnb_is_beta_user($cnb_options) {
-//    $beta_url = cnb_is_beta_user_via_url();
-//    $beta_options = cnb_is_beta_user_via_options($cnb_options);
-//    return $beta_url || $beta_options;
-    return cnb_is_beta_user_via_options($cnb_options);
 }
 
 function cnb_admin_settings_create_cloud_domain($cnb_user) {
@@ -222,20 +185,30 @@ function cnb_admin_setting_migrate() {
 }
 
 function cnb_admin_settings_page() {
-    global $cnb_options;
+    global $cnb_options, $use_cloud;
 
     add_action('cnb_header_name', 'cnb_add_header_settings');
 
     // Fix for https://github.com/callnowbutton/wp-plugin/issues/263
     $cnb_options['cloud_enabled'] = isset($cnb_options['cloud_enabled']) ? $cnb_options['cloud_enabled'] : 0;
 
-    $beta = cnb_is_beta_user($cnb_options);
-    $beta_tmp = cnb_is_beta_user_via_url_only($cnb_options);
-    if ($beta_tmp) {
-        cnb_activate_beta_render_notice();
+    // Parse special header
+    $api_key = filter_input(INPUT_GET, 'api_key', FILTER_SANITIZE_STRING);
+    if (empty($cnb_options['api_key']) && $api_key) {
+        $options = array();
+        // This also enabled the cloud
+        $options['cloud_enabled'] = 1;
+        $options['api_key'] = $api_key;
+        update_option('cnb', $options);
+        $reload_url = cnb_settings_create_tab_url('basic_options');
+        echo '<script>window.location.href = "'.$reload_url.'";</script>';
     }
 
-    if ($beta && $cnb_options['cloud_enabled']) {
+    $cnb_cloud_domain = null;
+    $cnb_cloud_domains = array();
+    $cnb_clean_site_url = null;
+    $cnb_user = null;
+    if ($cnb_options['cloud_enabled']) {
         $cnbAppRemote = new CnbAppRemote();
         $cnb_user     = CnbAppRemote::cnb_remote_get_user_info();
 
@@ -246,65 +219,51 @@ function cnb_admin_settings_page() {
             $cnb_clean_site_url = $cnbAppRemote->cnb_clean_site_url();
             CnbDomain::setSaneDefault($cnb_cloud_domain);
         }
-
-        // Set "cloud_use_id" to the user if "cloud_use_id" has not been set yet
-        if ( ! array_key_exists( 'cloud_use_id', $cnb_options ) ) {
-            $cnb_options['cloud_use_id'] = 0;
-            if ( ! ( $cnb_user instanceof WP_Error ) ) {
-                $cnb_options['cloud_use_id'] = $cnb_user->id;
-            }
-        }
-    }
-
-    // If beta is not enabled, there are actually no "advanced" tab, so we reset to "basic_options"
-    $active_advanced_tab = cnb_is_active_tab('advanced_options');
-    if (!$beta && !empty($active_advanced_tab)) {
-        $_GET['tab'] = 'basic_options';
     }
 
     do_action('cnb_header');
-    ?>
-
-    <?php
     $show_advanced_view_only = array_key_exists('advanced_view', $cnb_options) && $cnb_options['advanced_view'] === 1;
-    if ($show_advanced_view_only) {
-        echo '<script type="text/javascript">show_advanced_view_only_set=1</script>';
-    }
     ?>
+    <div class="cnb-two-column-section">
+      <div class="cnb-body-column">
+        <div class="cnb-body-content">
 
     <h2 class="nav-tab-wrapper">
         <a href="<?php echo cnb_settings_create_tab_url('basic_options') ?>"
            class="nav-tab <?php echo cnb_is_active_tab('basic_options') ?>">General</a>
-        <?php if ($cnb_options['status'] === 'cloud') { ?>
+        <?php if ($use_cloud) { ?>
             <a href="<?php echo cnb_settings_create_tab_url('account_options') ?>"
                class="nav-tab <?php echo cnb_is_active_tab('account_options') ?>">Account</a>
-        <?php } ?>
-    <?php if ($beta) { ?>
             <a href="<?php echo cnb_settings_create_tab_url('advanced_options') ?>"
                class="nav-tab <?php echo cnb_is_active_tab('advanced_options') ?>">Advanced</a>
-    <?php } ?>
+        <?php } ?>
     </h2>
     <form method="post" action="<?php echo esc_url( admin_url('options.php') ); ?>" class="cnb-container">
         <?php settings_fields('cnb_options'); ?>
         <table class="form-table <?php echo cnb_is_active_tab('basic_options'); ?>">
-            <?php if ($beta) { ?>
             <tr><th colspan="2"></th></tr>
             <tr>
-                <th scope="row">Account type</th>
+                <th scope="row">Plugin type<a href="<?php echo cnb_legacy_upgrade_page(); ?>" class="cnb-nounderscore">
+                        <span class="dashicons dashicons-editor-help"></span>
+                    </a></th>
                 <td>
                     <div class="cnb-radio-item">
                         <input type="radio" name="cnb[cloud_enabled]" id="cnb_cloud_disabled" value="0" <?php checked('0', $cnb_options['cloud_enabled']); ?>>
                         <label for="cnb_cloud_disabled">Normal</label>
-                        <p class="description">One call button for your website.</p>
+
                     </div>
                     <div class="cnb-radio-item">
                         <input type="radio" name="cnb[cloud_enabled]" id="cnb_cloud_enabled" value="1" <?php checked('1', $cnb_options['cloud_enabled']); ?>>
-                        <label for="cnb_cloud_enabled">Cloud</label>
-                        <p class="description">Unlimited buttons for your website for calls, emails, WhatsApp, URLs and locations. Also provides a button scheduler and better page targeting.</p>
+                        <label for="cnb_cloud_enabled">Premium</label>
+                        <?php if ($cnb_options['cloud_enabled'] == 0) { ?>
+                        <p class="description">Paid and free options. <a href="<?php echo cnb_legacy_upgrade_page(); ?>">Learn more</a></p>
+                        <?php } ?>
+                        <?php if ($cnb_options['cloud_enabled'] == 1 && isset($cnb_cloud_domain) && !is_wp_error($cnb_cloud_domain) && $cnb_cloud_domain->type !== 'PRO') { ?>
+                            <p class="description">Paid and free options. <a href="<?php echo get_cnb_domain_upgrade($cnb_cloud_domain); ?>">Learn more</a></p>
+                        <?php } ?>
                     </div>
                 </td>
             </tr>
-            <?php } ?>
             <?php if ($cnb_options['status'] !== 'cloud') { ?>
             <tr>
                 <th colspan="2"><h2>Tracking</h2></th>
@@ -339,7 +298,7 @@ function cnb_admin_settings_page() {
                 cnb_admin_page_domain_edit_render_form_button_display($cnb_cloud_domain);
             } ?>
         </table>
-        <?php if ($beta && $cnb_options['status'] === 'cloud') { ?>
+        <?php if ($cnb_options['status'] === 'cloud') { ?>
         <table class="form-table <?php echo cnb_is_active_tab('account_options'); ?>">
             <tr><th colspan="2"></th></tr>
             <tr>
@@ -348,7 +307,7 @@ function cnb_admin_settings_page() {
                     <?php if ($cnb_user instanceof WP_Error || $show_advanced_view_only) { ?>
                         <label><input type="text" class="regular-text" name="cnb[api_key]" id="cnb_api_key"
                                placeholder="e.g. b52c3f83-38dc-4493-bc90-642da5be7e39"/></label>
-                        <?php if ($cnb_user instanceof WP_Error) { ?><p class="description">Get you key at <a href="<?php echo CNB_WEBSITE?>"><?php echo CNB_WEBSITE?></a></p><?php } ?>
+                        <?php if ($cnb_user instanceof WP_Error) { ?><p class="description">Get your API key at <a href="<?php echo CNB_WEBSITE?>"><?php echo CNB_WEBSITE?></a></p><?php } ?>
                     <?php } ?>
                     <?php if (isset($cnb_options['api_key']) && !is_wp_error($cnb_user)) { ?><p class="description"><span class="dashicons dashicons-saved"></span>Your key is set correctly.</p><?php }?>
                 </td>
@@ -370,19 +329,7 @@ function cnb_admin_settings_page() {
             <?php } ?>
         </table>
         <?php } ?>
-        <?php if ($beta) { ?>
         <table class="form-table <?php echo cnb_is_active_tab('advanced_options'); ?>">
-                <tr><th colspan="2"></th></tr>
-                <tr>
-                    <th>Beta mode</th>
-                    <td><label>
-                            <input type="hidden" name="cnb[cloud_beta_enabled]" value="0" />
-                            <input id="beta" type="checkbox" name="cnb[cloud_beta_enabled]" value="1" <?php checked('1', $beta); ?> />
-                            <label title="Enabled" for="beta">Enabled</label>
-                        </label>
-                        <p class="description">You can stop being a beta user and return to the original button at any time</p>
-                    </td>
-                </tr>
             <?php if(isset($cnb_cloud_domain) && !($cnb_cloud_domain instanceof WP_Error) && $cnb_options['status'] === 'cloud') {
                 ?>
                 <tr>
@@ -395,27 +342,31 @@ function cnb_admin_settings_page() {
                 <th colspan="2"><h2>For power users</h2></th>
             </tr>
             <tr class="when-cloud-enabled cnb_advanced_view">
-                <th>Advanced view</th>
+                <th><label for="cnb-advanced-view">Advanced view</label></th>
                 <td>
                   <input type="hidden" name="cnb[advanced_view]" value="0" />
-                  <input id="cnb-advanced-view" type="checkbox" name="cnb[advanced_view]" value="1" <?php checked('1', $cnb_options['advanced_view']); ?> />
-                  <label for="cnb-advanced-view">Enable</label>
+                  <input id="cnb-advanced-view" class="cnb_toggle_checkbox" type="checkbox" name="cnb[advanced_view]" value="1" <?php checked('1', $cnb_options['advanced_view']); ?> />
+                  <label for="cnb-advanced-view" class="cnb_toggle_label">Toggle</label>
+                  <span data-cnb_toggle_state_label="cnb-advanced-view" class="cnb_toggle_state cnb_toggle_false">Disabled</span>
+                  <span data-cnb_toggle_state_label="cnb-advanced-view" class="cnb_toggle_state cnb_toggle_true">Enabled</span>
                   <p class="description">For power users only.</p>
                 </td>
             </tr>
             <?php if ($cnb_options['status'] === 'cloud') { ?>
                 <tr class="cnb_advanced_view">
-                    <th>Show traces</th>
+                    <th><label for="cnb-show-traces">Show traces</label></th>
                     <td>
                       <input type="hidden" name="cnb[footer_show_traces]" value="0" />
-                      <input id="cnb-show-traces" type="checkbox" name="cnb[footer_show_traces]" value="1" <?php checked('1', $cnb_options['footer_show_traces']); ?> />
-                      <label for="cnb-show-traces">Enable</label>
+                      <input id="cnb-show-traces" class="cnb_toggle_checkbox" type="checkbox" name="cnb[footer_show_traces]" value="1" <?php checked('1', $cnb_options['footer_show_traces']); ?> />
+                        <label for="cnb-show-traces" class="cnb_toggle_label">Toggle</label>
+                        <span data-cnb_toggle_state_label="cnb-show-traces" class="cnb_toggle_state cnb_toggle_false">Disabled</span>
+                        <span data-cnb_toggle_state_label="cnb-show-traces" class="cnb_toggle_state cnb_toggle_true">Enabled</span>
                       <p class="description">Display API calls and timings in the footer.</p>
                     </td>
                 </tr>
                 <?php if (!($cnb_user instanceof WP_Error) && isset($cnb_cloud_domain) && $cnb_options['status'] === 'cloud') { ?>
                     <tr class="when-cloud-enabled cnb_advanced_view">
-                        <th scope="row">Domain</th>
+                        <th scope="row"><label for="cnb[cloud_use_id]">Domain</label></th>
                         <td>
                             <div>
                                 <p>Your domain: <strong><?php esc_html_e($cnb_clean_site_url) ?></strong></p>
@@ -425,7 +376,8 @@ function cnb_admin_settings_page() {
                                 <?php } else { ?>
                                     <p class="description">Your domain <strong><?php esc_html_e($cnb_cloud_domain->name) ?></strong> is connected with ID <code><?php esc_html_e($cnb_cloud_domain->id) ?></code></p>
                                 <?php }?>
-                                <label><select name="cnb[cloud_use_id]">
+                                <?php if (isset($cnb_options['cloud_use_id'])) { ?>
+                                <label><select name="cnb[cloud_use_id]" id="cnb[cloud_use_id]">
 
                                     <optgroup label="Account-wide">
                                         <option
@@ -447,23 +399,26 @@ function cnb_admin_settings_page() {
                                     </optgroup>
                                 </select></label>
                                 <p class="description">The current value is <code><?php esc_html_e($cnb_options['cloud_use_id']) ?></code></p>
+                                <?php } ?>
                             </div>
                         </td>
                     </tr>
                 <?php } ?>
             <tr class="when-cloud-enabled cnb_advanced_view">
-                <th>Show all buttons</th>
+                <th><label for="cnb-all-domains">Show all buttons</label></th>
                 <td>
                   <input type="hidden" name="cnb[show_all_buttons_for_domain]" value="0" />
-                  <input id="cnb-all-domains" type="checkbox" name="cnb[show_all_buttons_for_domain]" value="1" <?php checked('1', $cnb_options['show_all_buttons_for_domain']); ?> />
-                  <label for="cnb-all-domains">Enable</label>
+                  <input id="cnb-all-domains" class="cnb_toggle_checkbox" type="checkbox" name="cnb[show_all_buttons_for_domain]" value="1" <?php checked('1', $cnb_options['show_all_buttons_for_domain']); ?> />
+                    <label for="cnb-all-domains" class="cnb_toggle_label">Toggle</label>
+                    <span data-cnb_toggle_state_label="cnb-all-domains" class="cnb_toggle_state cnb_toggle_false">Disabled</span>
+                    <span data-cnb_toggle_state_label="cnb-all-domains" class="cnb_toggle_state cnb_toggle_true">Enabled</span>
                   <p class="description">When checked, the "All Buttons" overview shows all buttons for this account, not just for the current domain.</p>
                 </td>
             </tr>
             <tr class="when-cloud-enabled cnb_advanced_view">
-                <th>API endpoint</th>
+                <th><label for="cnb[api_base]">API endpoint</label></th>
                 <td><label>
-                        <input type="text" name="cnb[api_base]" class="regular-text"
+                        <input type="text" id="cnb[api_base]" name="cnb[api_base]" class="regular-text"
                                value="<?php echo CnbAppRemote::cnb_get_api_base() ?>" />
                     </label>
                     <p class="description">The API endpoint to use to communicate with the CallNowButton Cloud service.<br />
@@ -472,20 +427,61 @@ function cnb_admin_settings_page() {
                 </td>
             </tr>
             <tr class="cnb_advanced_view">
-              <th>API caching</th>
+              <th><label for="cnb-api-caching">API caching</label></th>
                 <td>
                   <input type="hidden" name="cnb[api_caching]" value="0" />
-                  <input id="cnb-api-caching" type="checkbox" name="cnb[api_caching]" value="1" <?php checked('1', $cnb_options['api_caching']); ?> />
-                  <label for="cnb-api-caching">Enable</label>
-                  <p class="description">Cache API requests (using Wordpress transients)</p>
+                  <input id="cnb-api-caching" class="cnb_toggle_checkbox" type="checkbox" name="cnb[api_caching]" value="1" <?php checked('1', $cnb_options['api_caching']); ?> />
+                    <label for="cnb-api-caching" class="cnb_toggle_label">Toggle</label>
+                    <span data-cnb_toggle_state_label="cnb-api-caching" class="cnb_toggle_state cnb_toggle_false">Disabled</span>
+                    <span data-cnb_toggle_state_label="cnb-api-caching" class="cnb_toggle_state cnb_toggle_true">Enabled</span>
+                  <p class="description">Cache API requests (using WordPress transients)</p>
                 </td>
               </tr>
-            <?php } // end of beta check ?>
+            <?php } // end of cloud check ?>
         </table>
-        <?php } ?>
         <input type="hidden" name="cnb[version]" value="<?php echo CNB_VERSION; ?>"/>
-        <p class="submit"><input type="submit" class="button-primary" value="<?php _e('Save Changes') ?>"/></p>
+        <?php submit_button(); ?>
     </form>
+    </div>
+  </div>
+  <div class="cnb-postbox-container cnb-side-column">
+    <?php if(!$use_cloud) {
+      cnb_promobox(
+        'blue',
+        'More buttons!',
+        'Switch to Premium to enable lots of buttons. Coupled with advanced page selection options you can get really creative.</p>
+        <p>If you need more phone numbers on a single page, then the Multibutton&trade; and the Buttonbar&trade; give you exactly what you need.</p>',
+        'cloud',
+        '<strong>Give it a try!</strong>',
+        'Enable Premium',
+          get_cnb_wordpress_upgrade_link()
+      );
+      cnb_promobox(
+        'grey',
+        'Go Premium for free',
+        'Premium comes in 2 versions: <em>Free</em> and <em>Paid</em>.</p>
+        <p>Both plans give you access to <strong>all features</strong>.</p>
+        <p>The only difference is that the Free version shows <em>Powered by Call Now Button</em> next to your buttons.</p>',
+        'info-outline',
+        '',
+        'Learn more',
+          cnb_legacy_upgrade_page()
+      );
+    } ?>
+    <?php if($use_cloud && isset($cnb_cloud_domain) && !is_wp_error($cnb_cloud_domain) && $cnb_cloud_domain->type !== 'PRO') {
+        cnb_promobox(
+          'blue',
+          'Introduction offer',
+          '<p>Remove the <em>powered by</em> branding from your buttons!</p>
+          <p>Benefit from our introductory offer and enjoy unlimited access to all features without our branding.</p>',
+          'flag',
+          '<strong>&euro;2.49/$2.99 per month</strong>',
+          'Upgrade',
+            get_cnb_domain_upgrade($cnb_cloud_domain)
+    );
+      } ?>
+  </div>
+</div>
 
     <?php do_action('cnb_footer'); ?>
 <?php }

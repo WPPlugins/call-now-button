@@ -14,13 +14,24 @@ class CnbAdminCloud {
      * @return string The ID to use for the Cloud Button
      */
     public static function cnb_set_default_option_for_cloud( $options ) {
+        global $cnb_options;
+
         // Check if an ID has already been set. If so, use if and continue
         if ( isset( $options['cloud_use_id'] ) && ! empty( $options['cloud_use_id'] ) ) {
             return null;
         }
+        // Check if an ID has already been set. If so, use if and continue
+        if ( empty( $options['api_key'] ) ) {
+            return null;
+        }
 
+        // Ensure that there is an API key to work with on the first call
+        $original_key = !empty($cnb_options['api_key']) ? $cnb_options['api_key'] : null;
+        $cnb_options['api_key'] = $options['api_key'];
         // Check if we can talk to the API via a key. If so, use the current user to be safe
         $user_info = CnbAppRemote::cnb_remote_get_user_info();
+        // Reset key
+        $cnb_options['api_key'] = $original_key;
         if ( !is_wp_error($user_info)) {
             return $user_info->id;
         }
@@ -190,7 +201,7 @@ class CnbAdminCloud {
         if ( $result instanceof WP_Error ) {
             $message = self::cnb_admin_get_error_message( 'delete', 'domain', $result, 'with ID <code>' . esc_html( $domain_id ) . '</code>' );
         } else {
-            $message = self::cnb_admin_get_success_message( 'deleted', 'domain', $domain_id );
+            $message = self::cnb_admin_get_success_message( 'deleted', 'domain', $result->object->name );
         }
         array_push( $cnb_cloud_notifications, $message );
 

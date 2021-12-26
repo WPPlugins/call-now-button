@@ -302,7 +302,9 @@ function cnb_get_cloud_notices() {
             } else if ( $cnb_cloud_buttons !== null ) {
                 $cnb_cloud_buttons_this_domain = array_filter( $cnb_cloud_buttons, function ( $button ) use ( $cnb_cloud_domain ) {
                     // Fix for https://github.com/callnowbutton/wp-plugin/issues/295
-                    if (is_wp_error($cnb_cloud_domain)) return false;
+                    if (is_wp_error($cnb_cloud_domain)) {
+                        return false;
+                    }
                     return $button->domain === $cnb_cloud_domain->id;
                 } );
             }
@@ -454,4 +456,27 @@ function cnb_wporg_recursive_sanitize_text_field( $array ) {
  */
 function cnb_check_ajax_referer($action, $query_arg=false, $die=false) {
     return check_ajax_referer($action, $query_arg, $die);
+}
+
+function cnb_show_advanced() {
+    global $cnb_options;
+    $show_advanced_view_only = array_key_exists( 'advanced_view', $cnb_options ) && $cnb_options['advanced_view'] === 1;
+    if ( $show_advanced_view_only ) {
+        echo '<script type="text/javascript">show_advanced_view_only_set=1</script>';
+    }
+}
+
+function get_cnb_domain_upgrade($cnb_cloud_domain) {
+    if ($cnb_cloud_domain !== null && !($cnb_cloud_domain instanceof WP_Error)) {
+        $url = admin_url('admin.php');
+        $upgrade_link =
+            add_query_arg(array(
+                'page' => 'call-now-button-domains',
+                'action' => 'upgrade',
+                'id' => $cnb_cloud_domain->id
+            ),
+                $url);
+        return esc_url($upgrade_link);
+    }
+    return null;
 }

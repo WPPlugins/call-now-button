@@ -17,9 +17,9 @@ function cnb_add_header_button_overview() {
     echo 'Buttons ';
 }
 
-function cnb_add_new_modal_action() {
+function cnb_get_new_button_link() {
     $url = admin_url('admin.php');
-    $new_link =
+    return
         add_query_arg(
             array(
                 'TB_inline' => 'true',
@@ -30,15 +30,26 @@ function cnb_add_new_modal_action() {
                 'type' => 'single',
                 'id' => 'new' ),
             $url );
+}
+
+function cnb_create_new_button($addional_classes='page-title-action', $link_text='Add New') {
+    $url = cnb_get_new_button_link();
     printf(
-        '<a href="%s" title="%s" class="thickbox open-plugin-details-modal page-title-action" id="cnb-button-overview-modal-add-new" data-title="%s">%s</a>',
-        $new_link,
-        __('Create new button', CNB_NAME),
-        __('Choose a Button type', CNB_NAME),
-        __('Add New', CNB_NAME)
+        '<a href="%s" title="%s" class="thickbox open-plugin-details-modal %s" id="cnb-button-overview-modal-add-new" data-title="%s">%s</a>',
+        $url,
+        __('Create new button'),
+        $addional_classes,
+        __('Choose a Button type'),
+        __(esc_html($link_text))
     );
 }
 
+/**
+ * This is used so that cnb_create_new_button() is called with the default arguments
+ */
+function cnb_add_new_modal_action() {
+    cnb_create_new_button();
+}
 
 class Cnb_Button_List_Table extends WP_List_Table {
 
@@ -402,7 +413,8 @@ class Cnb_Button_List_Table extends WP_List_Table {
     }
 
     function no_items() {
-        _e( 'No buttons found.' );
+        _e( 'No buttons found. ' );
+        cnb_create_new_button('', 'Let\'s create one!');
     }
 }
 
@@ -491,17 +503,7 @@ function cnb_admin_page_overview_render_list() {
 
     add_action('cnb_header_name', 'cnb_add_header_button_overview');
 
-    if ($cnb_cloud_domain !== null && !($cnb_cloud_domain instanceof WP_Error)) {
-        $url = admin_url('admin.php');
-        $upgrade_link =
-            add_query_arg(array(
-                'page' => 'call-now-button-domains',
-                'action' => 'upgrade',
-                'id' => $cnb_cloud_domain->id
-            ),
-                $url);
-        $upgrade_url = esc_url($upgrade_link);
-    }
+    $upgrade_url = get_cnb_domain_upgrade($cnb_cloud_domain);
 
     // CNB: Start content
     $data = $wp_list_table->prepare_items();
@@ -523,73 +525,53 @@ function cnb_admin_page_overview_render_list() {
 
     do_action('cnb_header');
 
-    echo '<div id="poststuff">
-            <div id="post-body" class="metabox-holder columns-2">
-                <div id="post-body-content" style="position: relative;">';
+    echo '<div class="cnb-two-column-section">
+            <div class="cnb-body-column">
+                <div class="cnb-body-content">';
 
     $wp_list_table->views();
 
     echo '<form id="wp_list_event" method="post">';
     $wp_list_table->display(); //Table of elements
-    echo '</form></div><!--End #post-body-content-->' ?>
+    echo '</form></div></div>' ?>
 
-    <?php if (isset($upgrade_url)) { ?>
-    <div id="postbox-container-1" class="postbox-container"> <!-- Sidebar promo boxes -->
+    <?php if (isset($upgrade_url) && $upgrade_url) { ?>
+    <div class="cnb-postbox-container cnb-side-column"> <!-- Sidebar promo boxes -->
         <?php if ($cnb_cloud_domain !== null && !($cnb_cloud_domain instanceof WP_Error) && $cnb_cloud_domain->type === 'FREE') { ?>
         <!-- Sidebar messages -->
-        <div id="cnb_upgrade_box" class="postbox ">  <!-- Upgrade promobox -->
-            <div class="postbox-header">
-                <h2 class="hndle">"Powered by Call Now Button"</h2>
-            </div>
-            <div class="inside">
-                <div class="submitbox" id="submitpost">
-                    <div id="minor-publishing">
-                        <div id="misc-publishing-actions">
-                            <div class="cnb_promobox_item">Remove the "Powered by" mesage from your buttons for just &euro;1.67/$1.99 per month.</div>
-                        </div>
-                        <div class="clear"></div>
-                    </div>
-                    <div id="major-publishing-actions">
-
-                        <div id="publishing-action">
-                            <a class="button button-primary button-large" href="<?php echo $upgrade_url ?>">Upgrade</a>
-                        </div>
-                        <div class="clear"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <?php
+        cnb_promobox(
+          'blue',
+          'Introduction offer',
+          '<p>Remove the <em>powered by</em> branding from your buttons!</p>
+          <p>Benefit from our introductory offer and enjoy unlimited access to all features without our branding.</p>',
+          'flag',
+          '<strong>&euro;2.49/$2.99 per month</strong>',
+          'Upgrade',
+          $upgrade_url
+        );
+        ?>
     <?php } ?>
-        <div id="cnb_support_box" class="postbox "> <!-- support promobox -->
-            <div class="postbox-header">
-                <h2 class="hndle">Need help?</h2>
-            </div>
-            <div class="inside">
-                <div class="submitbox" id="submitpost">
-                    <div id="minor-publishing">
-                        <div id="misc-publishing-actions">
-                            <div class="cnb_promobox_item">
-                                Please head over to our <a href="https://help.callnowbutton.com/" target="_blank">Help Center</a> for all your questions.
-                            </div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox"><a href="https://help.callnowbutton.com/" target="_blank">Help Center</a></div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox"><a href="https://help.callnowbutton.com/" target="_blank">Support forum</a></div>
-                            <div class="cnb_promobox_item cnb-side-icon cnb-side-checkbox"><a href="https://help.callnowbutton.com/" target="_blank">FAQ</a></div>
-                        </div>
-                        <div class="clear"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div><!-- end #postbox-container-1 -->
+        <?php
+        cnb_promobox(
+          'grey',
+          'Need help?',
+          '<p>Please head over to our <a href="https://callnowbutton.com/support/" target="_blank">Help Center</a> for all your questions.</p>
+          <p>&check; <a href="https://callnowbutton.com/support/" target="_blank">Help Center</a></p>
+          <p>&check; <a href="https://callnowbutton.com/support/wordpress-free/index.html#faq" target="_blank">FAQ</a></p>',
+          'welcome-learn-more'
+        );
+        ?>
+    </div>
     <?php } ?>
 
     <br class="clear">
 <?php
-    echo '</div><!--End #post-body-->';
-    echo '</div><!--End #poststuff-->';
+    echo '</div></div>';
     // Do not do this when there are errors!
     if (!is_wp_error($data)) {
         cnb_admin_page_render_thickbox( $cnb_cloud_domain );
+        cnb_admin_page_button_overview_add_new();
     }
     do_action('cnb_footer');
 }
@@ -612,13 +594,28 @@ function cnb_admin_page_render_thickbox($default_domain = null) {
     $options = array('modal_view' => true, 'submit_button_text' => 'Next');
     cnb_button_edit_form($button_id, $button, $default_domain, $options);
     echo '</div></div>';
+
+}
+
+function cnb_admin_page_button_overview_add_new() {
     $action = !empty($_GET['action']) ? sanitize_text_field($_GET['action']) : null;
     if ($action === 'new') {
-        echo '
-        <script>jQuery( document ).ready(function() {
-            setTimeout(function() {
-                jQuery("#cnb-button-overview-modal-add-new").click();
-            });
-        });</script>';
+        ?>
+        <script>jQuery(function() {
+                setTimeout(cnb_button_overview_add_new_click);
+            });</script>
+        <?php
+    }
+
+    // Change the click into an actual "onClick" event
+    // But only on the button-overview page and Action is not set or to "new"
+    if ($action === 'new' || $action == null ) {
+    ?>
+    <script>jQuery(function() {
+        const ele =  jQuery("li.toplevel_page_call-now-button li:contains('Add New') a");
+        ele.attr('href', '#');
+        ele.on("click", cnb_button_overview_add_new_click)
+        });</script>
+    <?php
     }
 }

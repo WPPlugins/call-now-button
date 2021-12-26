@@ -2,6 +2,7 @@
 require_once dirname( __FILE__ ) . '/api/CnbAppRemotePayment.php';
 require_once dirname( __FILE__ ) . '/api/CnbAppRemote.php';
 require_once dirname( __FILE__ ) . '/action-overview.php';
+require_once dirname( __FILE__ ) . '/settings-profile.php';
 
 // part of domain-upgrade
 function cnb_admin_page_domain_upgrade_get_checkout($arg) {
@@ -62,3 +63,12 @@ function cnb_admin_button_delete_actions()  {
 }
 
 add_action( 'wp_ajax_cnb_delete_action', 'cnb_admin_button_delete_actions' );
+
+function cnb_admin_settings_profile_save()  {
+    $data = array();
+    wp_parse_str($_REQUEST['data'], $data);
+    $result = cnb_admin_profile_edit_process_real($data['_wpnonce'], $data['user']);
+    wp_send_json($result);
+}
+
+add_action( 'wp_ajax_cnb_settings_profile_save', 'cnb_admin_settings_profile_save' );

@@ -243,28 +243,19 @@ function cnb_action_edit_create_tab_url($button, $tab) {
 
 /**
 * @param $action CnbAction
-* @param $button CnbButton
+ * @param $button CnbButton
+ * @param $domain CnbDomain
  * @param $show_table boolean
  */
-function cnb_render_form_action($action, $button=null, $show_table=true) {
+function cnb_render_form_action($action, $button=null, $domain=null, $show_table=true) {
+    // In case a domain is not passed, we take it from the button
+    $domain = isset($domain) ? $domain : (isset($button) ? $button->domain : null);
     /**
      * @global WP_Locale $wp_locale WordPress date and time locale object.
      */
     global $wp_locale;
     // CNB week starts on Monday
     $cnb_days_of_week_order = array(1,2,3,4,5,6,0);
-
-    if ($button) {
-        $url = admin_url('admin.php');
-        $upgrade_link =
-            add_query_arg(array(
-                'page' => 'call-now-button-domains',
-                'action' => 'upgrade',
-                'id' => $button->domain->id
-            ),
-                $url);
-        $upgrade_url = esc_url($upgrade_link);
-    }
     ?>
     <input type="hidden" name="actions[<?php esc_attr_e($action->id) ?>][id]" value="<?php if ($action->id !== null && $action->id !== 'new') { esc_attr_e($action->id); } ?>" />
     <input type="hidden" name="actions[<?php esc_attr_e($action->id) ?>][delete]" id="cnb_action_<?php esc_attr_e($action->id) ?>_delete" value="" />
@@ -298,10 +289,7 @@ function cnb_render_form_action($action, $button=null, $show_table=true) {
                 <label for="cnb_action_value_input">
                     <span id="cnb_action_value">Action value</span>
                 </label>
-                <a href="<?php echo CNB_SUPPORT; ?>phone-number/<?php cnb_utm_params("question-mark", "phone-number"); ?>"
-                        target="_blank" class="cnb-nounderscore">
-                    <span class="dashicons dashicons-editor-help"></span>
-                </a>
+                
             </th>
             <td>
                 <input type="text" id="cnb_action_value_input" name="actions[<?php esc_attr_e($action->id) ?>][actionValue]" value="<?php esc_attr_e($action->actionValue) ?>"/>
@@ -318,11 +306,7 @@ function cnb_render_form_action($action, $button=null, $show_table=true) {
             </td>
         </tr>
         <tr class="button-text cnb_hide_on_modal">
-            <th scope="row"><label for="buttonTextField">Button label</label><a
-                        href="<?php echo CNB_SUPPORT; ?>using-text-buttons/<?php cnb_utm_params("question-mark", "using-text-buttons"); ?>"
-                        target="_blank" class="cnb-nounderscore">
-                    <span class="dashicons dashicons-editor-help"></span>
-                </a></th>
+            <th scope="row"><label for="buttonTextField">Button label</label></th>
             <td>
                 <input id="buttonTextField" type="text" name="actions[<?php esc_attr_e($action->id) ?>][labelText]"
                        value="<?php esc_attr_e($action->labelText) ?>" maxlength="30" placeholder="optional" />
@@ -388,7 +372,7 @@ function cnb_render_form_action($action, $button=null, $show_table=true) {
         <tr class="cnb_hide_on_modal">
             <th></th>
             <td></td>
-        </tr>    
+        </tr>
         <tr>
             <th scope="row"><label for="actions[<?php esc_attr_e($action->id) ?>][backgroundColor]">Background color</label></th>
             <td>
@@ -409,8 +393,11 @@ function cnb_render_form_action($action, $button=null, $show_table=true) {
             <tr>
                 <th scope="row"></th>
                 <td>
-                    <input type="checkbox" name="actions[<?php esc_attr_e($action->id) ?>][iconEnabled]" id="actions[<?php esc_attr_e($action->id) ?>][iconEnabled]" value="true" <?php checked(true, $action->iconEnabled); ?>>
-                    <label title="right" for="actions[<?php esc_attr_e($action->id) ?>][iconEnabled]">Show icon</label>
+                    <input type="hidden" name="actions[<?php esc_attr_e($action->id) ?>][iconEnabled]" id="actions[<?php esc_attr_e($action->id) ?>][iconEnabled]" value="0" />
+                    <input id="cnb-action-icon-enabled" class="cnb_toggle_checkbox" type="checkbox" name="actions[<?php esc_attr_e($action->id) ?>][iconEnabled]" id="actions[<?php esc_attr_e($action->id) ?>][iconEnabled]" value="true" <?php checked(true, $action->iconEnabled); ?>>
+                    <label for="cnb-action-icon-enabled" class="cnb_toggle_label">Toggle</label>
+                    <span data-cnb_toggle_state_label="cnb-action-icon-enabled" class="cnb_toggle_state cnb_toggle_false">Hide icon</span>
+                    <span data-cnb_toggle_state_label="cnb-action-icon-enabled" class="cnb_toggle_state cnb_toggle_true">Show icon</span>
                 </td>
             </tr>
             <?php } // End Multi/Buttonbar ?>
@@ -419,76 +406,77 @@ function cnb_render_form_action($action, $button=null, $show_table=true) {
         <tr class="cnb_hide_on_modal">
             <th scope="row"><h3>Scheduling</h3> </th>
             <td>
-                <div class="cnb-radio-item">
-                       <?php if (!isset($button) || $button->domain->type !== 'FREE') { ?>
-                    <input name="actions[<?php esc_attr_e($action->id) ?>][schedule][showAlways]" type="hidden" value="false" />
-                    <input id="actions_schedule_show_always"  onchange="return cnb_hide_on_show_always();" name="actions[<?php esc_attr_e($action->id) ?>][schedule][showAlways]" type="checkbox"
-                           value="true" <?php checked(true, $action->id === 'new' || $action->schedule->showAlways); ?> />
-                           <label title="Show always" for="actions_schedule_show_always">Show always</label>
-                       <?php } else { ?>
-                    <input id="actions_schedule_show_always"  name="actions[<?php esc_attr_e($action->id) ?>][schedule][showAlways]" type="hidden" value="true" />
-                    <label title="Show always" for="actions_schedule_show_always">Show always.
-                        <?php
-                        if ($button->domain->type !== 'PRO') {
-                            echo '<a href="' . $upgrade_url . '">Upgrade!</a>';
-                        }
-                        ?>
-                     to enable scheduling.</label>
-                       <?php } ?>
-                </div>
+                <input name="actions[<?php esc_attr_e($action->id) ?>][schedule][showAlways]" type="hidden" value="false" />
+                <input id="actions_schedule_show_always" class="cnb_toggle_checkbox" onchange="return cnb_hide_on_show_always();" name="actions[<?php esc_attr_e($action->id) ?>][schedule][showAlways]" type="checkbox"
+                       value="true" <?php checked(true, $action->id === 'new' || $action->schedule->showAlways); ?> />
+                <label for="actions_schedule_show_always" class="cnb_toggle_label">Toggle</label>
+                <span data-cnb_toggle_state_label="actions_schedule_show_always" class="cnb_toggle_state cnb_toggle_false">Button shows at set times</span>
+                <span data-cnb_toggle_state_label="actions_schedule_show_always" class="cnb_toggle_state cnb_toggle_true">Always on</span>
+
             </td>
         </tr>
-        <?php if (!isset($button) || $button->domain->type !== 'FREE') { ?>
-        <tr class="cnb_hide_on_show_always">
-            <th>Show on these days</th>
-            <td>
-                <?php
-                foreach ($cnb_days_of_week_order as $cnb_days_of_week) {
-                    $selected = '';
-                    if (isset($action->schedule) && isset($action->schedule->daysOfWeek)) {
-                        $selected = ($action->schedule->daysOfWeek[$cnb_days_of_week] == true) ? 'checked="checked"' : '';
-                    }
-                    echo "<input type='checkbox' name='actions[" . esc_attr($action->id) . "][schedule][daysOfWeek][" . esc_attr($cnb_days_of_week) . "]' value='true' $selected>" . $wp_locale->get_weekday($cnb_days_of_week) . '<br/>';
+    <tr class="cnb_hide_on_show_always">
+        <th>Show on these days</th>
+        <td>
+            <?php
+            foreach ($cnb_days_of_week_order as $cnb_days_of_week) {
+                $selected = '';
+                if (isset($action->schedule) && isset($action->schedule->daysOfWeek)) {
+                    $selected = (isset($action->schedule->daysOfWeek[$cnb_days_of_week]) && $action->schedule->daysOfWeek[$cnb_days_of_week] == true) ? 'checked="checked"' : '';
                 }
+                echo '
+                <input class="cnb_day_selector" id="cnb_weekday_'.esc_attr($cnb_days_of_week).'" type="checkbox" name="actions[' . esc_attr($action->id) . '][schedule][daysOfWeek][' . esc_attr($cnb_days_of_week) . ']" value="true" '.$selected.'>
+            	  <label title="'.$wp_locale->get_weekday($cnb_days_of_week).'" class="cnb_day_selector" for="cnb_weekday_'.esc_attr($cnb_days_of_week).'">'.strtoupper(substr($wp_locale->get_weekday($cnb_days_of_week),0,2)).'</label>
+                ';
+            }
+
+            ?>
+        </td>
+    </tr>
+    <tr class="cnb_hide_on_show_always">
+        <th><label for="actions[<?php esc_attr_e($action->id) ?>][schedule][start]">Start time</label></th>
+        <td><input type="time" name="actions[<?php esc_attr_e($action->id) ?>][schedule][start]" id="actions[<?php esc_attr_e($action->id) ?>][schedule][start]" value="<?php if (isset($action->schedule)) { esc_attr_e($action->schedule->start); } ?>"></td>
+    </tr>
+    <tr class="cnb_hide_on_show_always">
+        <th><label for="actions[<?php esc_attr_e($action->id) ?>][schedule][stop]">End time</label></th>
+        <td><input type="time" name="actions[<?php esc_attr_e($action->id) ?>][schedule][stop]" id="actions[<?php esc_attr_e($action->id) ?>][schedule][stop]" value="<?php if (isset($action->schedule)) { esc_attr_e($action->schedule->stop); } ?>"></td>
+    </tr>
+    <tr class="cnb_hide_on_show_always">
+        <th><label for="actions[<?php esc_attr_e($action->id) ?>][schedule][timezone]">Timezone</label></th>
+        <td>
+            <select name="actions[<?php esc_attr_e($action->id) ?>][schedule][timezone]" id="actions[<?php esc_attr_e($action->id) ?>][schedule][timezone]">
+                <?php
+                // Uses domain timezone if no timezone can be found
+                $timezone = (isset($action->schedule) && !empty($action->schedule->timezone)) ? $action->schedule->timezone : (isset($domain) ? $domain->timezone : null);
+                echo wp_timezone_choice($timezone);
                 ?>
-            </td>
-        </tr>
-        <tr class="cnb_hide_on_show_always">
-            <th><label for="actions[<?php esc_attr_e($action->id) ?>][schedule][start]">Start time</label></th>
-            <td><input type="time" name="actions[<?php esc_attr_e($action->id) ?>][schedule][start]" id="actions[<?php esc_attr_e($action->id) ?>][schedule][start]" value="<?php if (isset($action->schedule)) { esc_attr_e($action->schedule->start); } ?>"></td>
-        </tr>
-        <tr class="cnb_hide_on_show_always">
-            <th><label for="actions[<?php esc_attr_e($action->id) ?>][schedule][stop]">End time</label></th>
-            <td><input type="time" name="actions[<?php esc_attr_e($action->id) ?>][schedule][stop]" id="actions[<?php esc_attr_e($action->id) ?>][schedule][stop]" value="<?php if (isset($action->schedule)) { esc_attr_e($action->schedule->stop); } ?>"></td>
-        </tr>
-        <tr class="cnb_hide_on_show_always">
-            <th><label for="actions[<?php esc_attr_e($action->id) ?>][schedule][timezone]">Timezone</label></th>
-            <td>
-                <select name="actions[<?php esc_attr_e($action->id) ?>][schedule][timezone]" id="actions[<?php esc_attr_e($action->id) ?>][schedule][timezone]">
-                    <?php
-                    $timezone = (isset($action->schedule) && isset($action->schedule->timezone)) ? $action->schedule->timezone : null;
-                    echo wp_timezone_choice($timezone);
-                    ?>
-                </select>
-                <p class="description" id="domain_timezone-description">
-                    <?php if (empty($timezone)) { ?>
-                        Please select your timezone.
-                    <?php } else { ?>
-                        Currently set to <code><?php esc_html_e($timezone)?></code>.
-                    <?php } ?>
+            </select>
+            <p class="description" id="domain_timezone-description">
+                <?php if (empty($timezone)) { ?>
+                    Please select your timezone.
+                <?php } else { ?>
+                    Currently set to <code><?php esc_html_e($timezone)?></code>.
+                <?php } ?>
+            </p>
+            <?php if (isset($domain) && !empty($domain->timezone) && $domain->timezone !== $timezone) { ?>
+                <p class="notice notice-warning">
+                    Be aware that the timezone for this action (<code><?php esc_html_e($timezone)?></code>) is different from the timezone for your domain (<code><?php esc_html_e($domain->timezone)?></code>).
                 </p>
-            </td>
-        </tr>
-        <tr class="cnb_hide_on_show_always">
-            <th></th>
-            <td>
-                <input id="actions_schedule_outside_hours" name="actions[<?php esc_attr_e($action->id) ?>][schedule][outsideHours]" type="checkbox"
-                       value="true" <?php checked(true, isset($action->schedule) && $action->schedule->outsideHours); ?> />
-                <label title="Show always" for="actions_schedule_outside_hours">Show button outside these hours</label>
-            </td>
-        </tr>
-        <?php } ?>
-        <?php if ($show_table) { ?>
+            <?php } ?>
+        </td>
+    </tr>
+    <tr class="cnb_hide_on_show_always">
+        <th><label for="actions_schedule_outside_hours">After hours</label></th>
+        <td>
+            <input id="actions_schedule_outside_hours" class="cnb_toggle_checkbox" name="actions[<?php esc_attr_e($action->id) ?>][schedule][outsideHours]" type="checkbox"
+                   value="true" <?php checked(true, isset($action->schedule) && $action->schedule->outsideHours); ?> />
+            <label for="actions_schedule_outside_hours" class="cnb_toggle_label">Toggle</label>
+            <span data-cnb_toggle_state_label="actions_schedule_outside_hours" class="cnb_toggle_state cnb_toggle_false">Button shows between set hours</span>
+            <span data-cnb_toggle_state_label="actions_schedule_outside_hours" class="cnb_toggle_state cnb_toggle_true">Button shows outside set hours</span>
+
+        </td>
+    </tr>
+    <?php if ($show_table) { ?>
     </table>
     <?php } ?>
     <?php
@@ -497,9 +485,10 @@ function cnb_render_form_action($action, $button=null, $show_table=true) {
 /**
  * @param $action CnbAction
  * @param $button CnbButton
+ * @param $domain CnbDomain
  * @param $show_table boolean
  */
-function cnb_admin_page_action_edit_render_main($action, $button, $show_table=true) {
+function cnb_admin_page_action_edit_render_main($action, $button, $domain=null, $show_table=true) {
     $bid = !empty($_GET["bid"]) ? sanitize_text_field($_GET["bid"]) : null;
     // Set some sane defaults
     $action->backgroundColor = !empty($action->backgroundColor)
@@ -519,7 +508,7 @@ function cnb_admin_page_action_edit_render_main($action, $button, $show_table=tr
     <input type="hidden" name="action_id" value="<?php echo $action->id ?>" />
     <input type="hidden" name="_wpnonce" value="<?php echo wp_create_nonce('cnb-action-edit')?>" />
     <?php
-    cnb_render_form_action($action, $button, $show_table);
+    cnb_render_form_action($action, $button, $domain, $show_table);
 }
 
 function cnb_admin_page_action_edit_render() {
@@ -554,9 +543,9 @@ function cnb_admin_page_action_edit_render() {
                 $url ));
 
         $action_verb = $action->id === 'new' ? 'adding' : 'editing';
-        $mesage = '<strong>You are '.$action_verb.' an Action</strong>.
-                    Click <a href="'.$redirect_link.'">here</a> to go back to continue configuring the Button.';
-        CnbAdminNotices::get_instance()->renderInfo($mesage);
+        $message = '<p><strong>You are '.$action_verb.' an Action</strong>.
+                    Click <a href="'.$redirect_link.'">here</a> to go back to continue configuring the Button.</p>';
+        CnbAdminNotices::get_instance()->renderInfo($message);
     }
 
     $url = admin_url('admin-post.php');

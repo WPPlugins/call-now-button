@@ -112,12 +112,18 @@ function cnb_admin_page_legacy_edit_render() {
     do_action('cnb_header');
 ?>
 
-    <h2 class="nav-tab-wrapper">
-        <a href="<?php echo cnb_create_tab_url_legacy('basic_options') ?>"
-           class="nav-tab <?php echo cnb_is_active_tab('basic_options') ?>">Basics</a>
-        <a href="<?php echo cnb_create_tab_url_legacy('extra_options') ?>"
-           class="nav-tab <?php echo cnb_is_active_tab('extra_options') ?>">Presentation</a>
-    </h2>
+
+    <div class="cnb-two-column-section">
+      <div class="cnb-body-column">
+          <div class="cnb-body-content">
+
+            <h2 class="nav-tab-wrapper">
+                <a href="<?php echo cnb_create_tab_url_legacy('basic_options') ?>"
+                   class="nav-tab <?php echo cnb_is_active_tab('basic_options') ?>">Basics</a>
+                <a href="<?php echo cnb_create_tab_url_legacy('extra_options') ?>"
+                   class="nav-tab <?php echo cnb_is_active_tab('extra_options') ?>">Presentation</a>
+            </h2>
+
     <form method="post" action="<?php echo esc_url( admin_url('options.php') ); ?>" class="cnb-container">
         <?php settings_fields('cnb_options'); ?>
         <table class="form-table <?php echo cnb_is_active_tab('basic_options') ?>">
@@ -133,13 +139,13 @@ function cnb_admin_page_legacy_edit_render() {
                 </td>
             </tr>
             <tr>
-                <th scope="row">Phone number <a href="<?php echo CNB_SUPPORT; ?>phone-number/<?php cnb_utm_params("question-mark", "phone-number"); ?>" target="_blank" class="cnb-nounderscore">
+                <th scope="row">Phone number <a href="<?php echo CNB_SUPPORT; ?>wordpress-free/basics/phone-number/<?php cnb_utm_params("question-mark", "phone-number"); ?>" target="_blank" class="cnb-nounderscore">
                         <span class="dashicons dashicons-editor-help"></span>
                     </a></th>
                 <td><input type="text" name="cnb[number]" value="<?php esc_attr_e($cnb_options['number']) ?>" /></td>
             </tr>
             <tr class="button-text">
-                <th scope="row">Button text <small style="font-weight: 400">(optional)</small> <a href="<?php echo CNB_SUPPORT; ?>using-text-buttons/<?php cnb_utm_params("question-mark", "using-text-buttons"); ?>" target="_blank" class="cnb-nounderscore">
+                <th scope="row">Button text <small style="font-weight: 400">(optional)</small> <a href="<?php echo CNB_SUPPORT; ?>wordpress-free/basics/using-text-buttons/<?php cnb_utm_params("question-mark", "using-text-buttons"); ?>" target="_blank" class="cnb-nounderscore">
                         <span class="dashicons dashicons-editor-help"></span>
                     </a></th>
                 <td>
@@ -178,7 +184,7 @@ function cnb_admin_page_legacy_edit_render() {
                         </div>
                         <div class="cnb-radio-item">
                             <input type="radio" id="appearance3" name="cnb[appearance]" value="middle" <?php checked('middle', $cnb_options['appearance']); ?>>
-                            <label title="middle" for="appearance3">Center bottom</label>
+                            <label title="middle" for="appearance3">Center</label>
                         </div>
                         <div class="cnb-radio-item">
                             <input type="radio" id="appearance4" name="cnb[appearance]" value="full" <?php checked('full', $cnb_options['appearance']); ?>>
@@ -272,8 +278,78 @@ function cnb_admin_page_legacy_edit_render() {
         </table>
 
         <input type="hidden" name="cnb[version]" value="<?php echo CNB_VERSION; ?>" />
-        <p class="submit"><input type="submit" class="button-primary" value="<?php _e('Save Changes') ?>" /></p>
+        <?php submit_button(); ?>
+
     </form>
+          </div>
+        </div>
+        <div class="cnb-postbox-container cnb-side-column">
+          <div class="cnb-on-active-tab <?php echo cnb_is_active_tab('basic_options') ?>">
+          <?php
+          cnb_promobox(
+            'blue',
+            'Unlock extra power',
+            '<p>Need more powerful features such as:</p>
+            <p>&check; More buttons<br>
+            &check; Email, WhatsApp, Maps<br>
+            &check; Scheduling<br>
+            &check; Buttonbar (multi action full width)<br>
+            &check; Multibutton (expandable single button)<br>
+            &check; And more!</p>',
+            'unlock',
+            '',
+            'Find out more',
+            cnb_legacy_upgrade_page()
+          );
+          ?>
+          <?php
+          cnb_promobox(
+            'blue',
+            'Enable more actions',
+            '<p>Looking for more than just a call button? You can now add the following actions:</p>
+            <p>&check; Email<br>
+            &check; WhatsApp<br>
+            &check; Directions<br>
+            &check; Links</p>',
+            'email',
+            '',
+            'Learn more',
+            cnb_legacy_upgrade_page()
+          );
+          ?>
+        </div>
+        <div class="cnb-on-active-tab <?php echo cnb_is_active_tab('extra_options') ?>">
+          <?php
+          cnb_promobox(
+            'blue',
+            'Phones off at 6pm?',
+            '<p>Sign up to enable a scheduler that allows you to set the days and hours that you are available.</p>
+            <p>You can even replace it with an email button during your off-hours so people can still contact you.</p>',
+            'clock',
+            '<strong>Try it, it\'s free!</strong>',
+            'Learn more',
+            cnb_legacy_upgrade_page()
+          );
+          ?>
+          <?php
+          cnb_promobox(
+            'blue',
+            'Powerful page targeting',
+            '<p>Do you need more flexibility in selecting the pages where you want a button to appear?</p>
+            <p>Sign up to unlock 4 methods for selecting the right pages:</p>
+            <p>&check; Exact URL<br>
+            &check; Path begins with ...<br>
+            &check; URL contains<br>
+            &check; RegEx</p>',
+            'visibility',
+            '',
+            'Learn more',
+            cnb_legacy_upgrade_page()
+          );
+          ?>
+        </div>
+        </div>
+      </div>
 
     <?php
     do_action('cnb_footer');

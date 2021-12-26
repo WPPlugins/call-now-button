@@ -1,5 +1,6 @@
 <?php
 require_once dirname( __FILE__ ) . '/../../utils/notices.php';
+require_once dirname( __FILE__ ) . '/../../utils/utils.php';
 require_once dirname( __FILE__ ) . '/admin-functions.php';
 
 function cnb_admin_header_no_args() {
@@ -13,7 +14,7 @@ function cnb_admin_header_no_args() {
 }
 
 function cnb_admin_header_args( $cnb_options, $cnb_settings, $cnb_cloud_notifications = array(), $cnb_changelog = array() ) {
-    echo '<div class="wrap">'; // This is closed in cnb_admin_footer
+    echo '<div class="wrap call-now-button">'; // This is closed in cnb_admin_footer
 
     echo '<!--## NOTIFICATION BARS ##  -->';
     $cnb_cloud_notifications = array_merge($cnb_cloud_notifications, cnb_get_cloud_notices());
@@ -51,6 +52,7 @@ function cnb_admin_header_args( $cnb_options, $cnb_settings, $cnb_cloud_notifica
     if ( $cnb_settings['updated'][0] ) {
         cnb_upgrade_notice($cnb_settings['updated'][1], $cnb_changelog);
     }
+    cnb_show_advanced();
 }
 
 function cnb_admin_header() {

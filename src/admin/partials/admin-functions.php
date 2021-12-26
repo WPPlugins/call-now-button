@@ -11,6 +11,7 @@ function cnb_is_active_tab($tab_name) {
 
 function cnb_get_changelog() {
     return array(
+        '1.0.0' => '🎉Introducing Call Now Button Premium!🎉',
         '0.5.0' => 'Better button creation flow, UI improvements, small fixes',
         '0.4.7' => 'Small UI improvements',
         '0.4.2' => 'Button styling adjustments, security improvements',
@@ -98,4 +99,93 @@ function cnb_create_days_of_week_array($original) {
                 $day_of_week;
         }
     return $result;
+}
+
+/**
+ * <p>Echo the promobox.</p>
+ * <p>The CTA block is optional and displays only when there's a link provided or $cta_button_text = 'none'.</p>
+ * <p>Defaut CTA text is "Let's go". Default <code>$icon</code> is flag (value should be a dashicon name)</p>
+ *
+ * <p><strong>NOTE: all values are presumed to be already escaped!</strong></p>
+ *
+ * @param $color
+ * @param $headline
+ * @param $body
+ * @param $icon
+ * @param $cta_pretext
+ * @param $cta_button_text
+ * @param $cta_button_link
+ *
+ * @return null It <code>echo</code>s html output of the promobox
+ */
+ function cnb_promobox($color, $headline, $body, $icon = 'flag', $cta_pretext = null, $cta_button_text = 'Let\'s go', $cta_button_link = null) {
+    $output = '
+        <div id="cnb_upgrade_box" class="cnb-promobox">
+            <div class="cnb-promobox-header cnb-promobox-header-'.$color.'">
+                <span class="dashicons dashicons-'.$icon.'"></span>
+                <h2 class="hndle">'.
+                    $headline
+                .'</h2>
+            </div>
+            <div class="inside">
+                <div class="cnb-promobox-copy">
+                    <div class="cnb_promobox_item">'.
+                        $body
+                    .'</div>
+                    <div class="clear"></div>';
+    if(!is_null($cta_button_link) || $cta_button_text == 'none') {
+        $output .= '
+                    <div class="cnb-promobox-action">
+                        <div class="cnb-promobox-action-left">'.
+                            $cta_pretext
+                        .'</div>';
+        if($cta_button_text != 'none' && $cta_button_link != 'disabled') {
+            $output .= '
+                        <div class="cnb-promobox-action-right">
+                            <a class="button button-primary button-large" href="'.$cta_button_link.'">'.$cta_button_text.'</a>
+                        </div>';
+        } elseif($cta_button_link == 'disabled') {
+            $output .= '
+                        <div class="cnb-promobox-action-right">
+                            <button class="button button-primary button-large" disabled>'.$cta_button_text.'</a>
+                        </div>';
+                      }
+        $output .= '
+                        <div class="clear"></div>
+                    </div>
+                    ';
+    }
+    $output .= '
+                </div>
+            </div>
+        </div>
+    ';
+    echo $output;
+    return null;
+}
+
+/**
+ * Returns the url for the Upgrade to cloud page
+ *
+ * @return string admin page url
+ */
+function cnb_legacy_upgrade_page() {
+    $url      = admin_url('admin.php');
+    $new_link = add_query_arg( 'page', 'call-now-button-upgrade', $url );
+    return esc_url_raw($new_link);
+}
+
+/**
+ * The equivalent of the JS function `set_cnb_wordpress_upgrade_link`
+ *
+ * @return string URL of the upgrade URL (path parameters are already escaped)
+ */
+function get_cnb_wordpress_upgrade_link() {
+    $email = esc_attr(get_bloginfo('admin_email'));
+    $action = esc_url( admin_url('admin.php') );
+
+	return 'https://www.callnowbutton.com/wordpress'
+        . '?e=' . $email
+        . '&a=' . $action
+        . '&utm_source=wp-plugin&utm_medium=referral&utm_campaign=beta_tester&utm_term=sign-up-for-api';
 }

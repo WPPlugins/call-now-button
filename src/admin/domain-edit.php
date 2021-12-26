@@ -216,10 +216,13 @@ function cnb_admin_page_domain_edit_render_form_plan_details($domain) {
     </tr>
     <?php if ($domain->type != 'FREE') { ?>
         <tr>
-            <th scope="row">Subscription</th>
+            <th scope="row">Auto renew</th>
             <td>
-                <input name="domain[renew]" type="checkbox" id="cnb-renew" value="true" <?php checked('1', $domain->renew); ?>  />
-                <label for="cnb-renew">Renew automatically</label>
+
+              <input id="cnb-renew" class="cnb_toggle_checkbox" name="domain[renew]" type="checkbox" value="true" <?php checked('1', $domain->renew); ?>  />
+              <label for="cnb-renew" class="cnb_toggle_label">Toggle</label>
+              <span data-cnb_toggle_state_label="cnb-renew" class="cnb_toggle_state cnb_toggle_false">Inactive</span>
+              <span data-cnb_toggle_state_label="cnb-renew" class="cnb_toggle_state cnb_toggle_true">Active</span>
 
                 <?php if (!empty($domain->expires)) { ?>
                     <p class="description" id="domain_expires-description">
@@ -238,11 +241,14 @@ function cnb_admin_page_domain_edit_render_form_tracking($domain) { ?>
         <th colspan="2"><h2>Tracking</h2></th>
     </tr>
     <tr>
-        <th scope="row">Google Analytics</th>
+        <th scope="row"><label for="google_analytics">Google Analytics<label</th>
         <td>
             <input type="hidden" name="domain[trackGA]" value="0" />
-            <input name="domain[trackGA]" type="checkbox" id="google_analytics" value="true" <?php checked('1', $domain->trackGA); ?>  />
-            <label for="google_analytics">Enable </label>
+            <input id="google_analytics" class="cnb_toggle_checkbox" name="domain[trackGA]" type="checkbox" value="true" <?php checked('1', $domain->trackGA); ?> />
+            <label for="google_analytics" class="cnb_toggle_label">Enable GA tracking</label>
+            <span data-cnb_toggle_state_label="google_analytics" class="cnb_toggle_state cnb_toggle_false">Click tracking inactive</span>
+            <span data-cnb_toggle_state_label="google_analytics" class="cnb_toggle_state cnb_toggle_true">Click tracking active</span>
+
             <p class="description">
                 Supports Classic, Universal Analytics and Global site tag (v3 and v4).<br>
                 Using Google Tag Manager? Set up click tracking in GTM. <a href="https://callnowbutton.com/support/click-tracking/google-tag-manager-event-tracking/?utm_source=wp-plugin&amp;utm_medium=referral&amp;utm_campaign=description_link&amp;utm_term=google-tag-manager-event-tracking" target="_blank">Learn how to do this...</a>
@@ -250,11 +256,14 @@ function cnb_admin_page_domain_edit_render_form_tracking($domain) { ?>
         </td>
     </tr>
     <tr>
-        <th scope="row">Google Ads conversions</th>
+        <th scope="row"><label for="conversion_tracking">Google Ads conversions</label></th>
         <td>
             <input type="hidden" name="domain[trackConversion]" value="0" />
-            <input name="domain[trackConversion]" type="checkbox" id="conversion_tracking" value="true" <?php checked('1', $domain->trackConversion); ?>  />
-            <label for="conversion_tracking">Enable</label>
+            <input id="conversion_tracking" class="cnb_toggle_checkbox" name="domain[trackConversion]" type="checkbox" value="true" <?php checked('1', $domain->trackConversion); ?>  />
+            <label for="conversion_tracking" class="cnb_toggle_label">Enable Google Ads conversion tracking</label>
+            <span data-cnb_toggle_state_label="conversion_tracking" class="cnb_toggle_state cnb_toggle_false">Conversion tracking inactive</span>
+            <span data-cnb_toggle_state_label="conversion_tracking" class="cnb_toggle_state cnb_toggle_true">Conversion tracking active</span>
+
             <p class="description">Select this option if you want to count clicks on the button as Google Ads conversions. This option requires the Event snippet to be present on the page. <a href="https://support.google.com/google-ads/answer/6331304" target="_blank">Learn more...</a></p>
         </td>
     </tr>
@@ -262,14 +271,13 @@ function cnb_admin_page_domain_edit_render_form_tracking($domain) { ?>
 }
 
 function cnb_admin_page_domain_edit_render_form_button_display($domain) {
-    $domain_properties_zindex = !empty($domain->properties->zindex) ? $domain->properties->zindex : 2147483647;
-    $domain_properties_zindex_order = zindexToOrder($domain_properties_zindex);
+    $domain_properties_zindex_order = zindexToOrder($domain->properties->zindex);
     ?>
     <tr>
         <th colspan="2"><h2>Button display</h2></th>
     </tr>
     <tr class="zoom">
-        <th scope="row">Button size <span id="cnb_slider_value"></span></th>
+        <th scope="row"><label for="cnb_slider">Button size <span id="cnb_slider_value"></span></label></th>
         <td><fieldset>
                 <label class="cnb_slider_value" for="cnb_slider" onclick="jQuery('#cnb_slider:enabled')[0].stepDown();cnb_update_sliders()">Smaller&nbsp;&laquo;&nbsp;</label>
                 <input type="range" min="0.7" max="1.3" step="0.1" name="domain[properties][scale]"
@@ -278,7 +286,7 @@ function cnb_admin_page_domain_edit_render_form_button_display($domain) {
             </fieldset></td>
     </tr>
     <tr class="z-index">
-        <th scope="row">Order (<span id="cnb_order_value"></span>) <a
+        <th scope="row"><label for="cnb_order_slider">Order (<span id="cnb_order_value"></span>)</label> <a
                     href="https://callnowbutton.com/set-order/" target="_blank" class="cnb-nounderscore">
                 <span class="dashicons dashicons-editor-help"></span>
             </a></th>
@@ -337,13 +345,16 @@ function cnb_admin_page_domain_edit_render_form_advanced($domain, $header=true) 
         </td>
     </tr>
     <tr>
-        <th scope="row">Debug mode</th>
+        <th scope="row"><label for="domain_properties_debug">Debug mode</label></th>
         <td>
             <input type="hidden" name="domain[properties][debug]" value="false" />
-            <input name="domain[properties][debug]" type="checkbox" id="domain_properties_debug" value="true" <?php checked('true', $domain->properties->debug); ?>  />
-            <label for="domain_properties_debug">Enabled</label>
+            <input id="domain_properties_debug" class="cnb_toggle_checkbox" name="domain[properties][debug]" type="checkbox" value="true" <?php checked('true', $domain->properties->debug); ?>  />
+            <label for="domain_properties_debug" class="cnb_toggle_label">Enable debugging mode</label>
+            <span data-cnb_toggle_state_label="domain_properties_debug" class="cnb_toggle_state cnb_toggle_false">Disabled</span>
+            <span data-cnb_toggle_state_label="domain_properties_debug" class="cnb_toggle_state cnb_toggle_true">Enabled</span>
+
             <p class="description">
-                This enables some additional information in your browser's console, which can help during troubleshooting.
+                This setting enables debug information in your browser's console, which can help during troubleshooting.
             </p>
             </fieldset></td>
     </tr>

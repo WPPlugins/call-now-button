@@ -68,11 +68,22 @@ Other styling
     padding: 0;
 }
 
+.cnb-postbox-container .postbox-header {
+	background-color: #2371b1;
+	color:#fff;
+}
+.cnb-postbox-container .postbox-header .dashicons {
+	margin-left:12px;
+}
+.cnb-postbox-container .postbox-header h2 {
+	color: #fff;
+}
+
 .cnb-button-name-field {
 	padding: 20px 10px 20px 0;
 }
 
-#cnb\[name\] {
+#TB_ajaxContent #cnb\[name\] {
 	padding: 3px 8px;
     font-size: 1.7em;
     line-height: 100%;
@@ -111,7 +122,7 @@ table.form-table,
 
 table.form-table.nav-tab-active,
 .notice table.form-table {
-	display: initial;
+	display: table;
 }
 .notice > form {
     margin: .5em 0;
@@ -121,6 +132,19 @@ table.form-table.nav-tab-active,
 #TB_window .cnb-button-name-field,
 .cnb-button-name-field.nav-tab-active {
 	display: block;
+}
+.cnb-on-active-tab {
+	display: none;
+}
+.cnb-on-active-tab.nav-tab-active {
+	display: block;
+}
+
+
+#TB_window #TB_title {
+	background-color:#f4f4f4;
+	color: #1d2327;
+	font-size: 14px;
 }
 
 table.form-table.nav-tab-only {
@@ -314,3 +338,302 @@ input[type='range'] {
   .cnb-price-plans .currency-box.currency-box-active {
   	display: flex;
   }
+
+/* Styling of the Conditions	 */
+.cnb_condition_rule {
+	position: relative;
+  border: 1px solid #c3c4c7;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 4%);
+  background: #fff;
+	margin-bottom: 10px;
+	max-width:1000px;
+}
+
+.cnb_condition_rule,
+.cnb_condition_rule .max_width_column {
+	width: 100%;
+}
+
+@media screen and (min-width: 783px) {
+	.cnb_condition_rule .max_width_column input[type=text] {
+		width: calc(100% - 30px);
+	}
+}
+@media screen and (max-width: 782px) {
+	.cnb_condition_rule {
+		padding: 25px 12px 10px 10px;
+	}
+	.cnb_condition_rule .button-link-delete {
+		position: absolute;
+		top:0;
+		right: 5px;
+	}
+}
+
+.cnb_condition_rule .button-link-delete {
+	text-decoration: none;
+}
+.cnb_condition_rule .button-link-delete .dashicons {
+	padding-top:5px;
+}
+.cnb_condition_new .cnb_condition_rule {
+	background: repeating-linear-gradient(45deg,#eee,	#eee 10px,#f4f4f4 10px,	#f4f4f4 20px);
+	border: 1px solid #c3c4c7;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 4%);
+}
+/* Title of edit button screens */
+h1 span.cnb_button_name {
+	display: inline-block;
+  color: #777;
+  padding: 0px 5px;
+  border-radius: 5px;
+  border: 2px solid #999;
+}
+/* Paragraph copy inside a settings table */
+.form-table p.cnb_paragraph {
+	font-size: 13px;
+  line-height: 1.5;
+  margin: 1em 0;
+}
+
+/* Checkbox toggle styling */
+input[type=checkbox].cnb_toggle_checkbox {
+	height: 0;
+	width: 0;
+	visibility: hidden;
+}
+
+label.cnb_toggle_label {
+	cursor: pointer;
+	text-indent: -9999px;
+	width: 40px;
+	height: 23px;
+	background: #b3afaf;
+	display: block;
+	border-radius: 25px;
+	position: relative;
+	display: inline-block;
+  margin-left: -20px;
+}
+
+label.cnb_toggle_label:after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 19px;
+	height: 19px;
+	background: #fff;
+	border-radius: 20px;
+	transition: 0.3s;
+}
+
+input[type=checkbox].cnb_toggle_checkbox:checked + label.cnb_toggle_label {
+	background: #3582c4;
+}
+
+input[type=checkbox].cnb_toggle_checkbox:checked + label.cnb_toggle_label:after {
+	left: calc(100% - 2px);
+	transform: translateX(-100%);
+}
+
+label.cnb_toggle_label:active:after {
+	width: 37px;
+}
+
+.cnb_toggle_false,
+.cnb_toggle_true {
+	display: none;
+	margin-top: 5px;
+	cursor: pointer;
+}
+input[type=checkbox].cnb_toggle_checkbox:checked ~ .cnb_toggle_true {
+	display: inline-block;
+	font-weight: bold;
+}
+input[type=checkbox].cnb_toggle_checkbox:not(:checked) ~ .cnb_toggle_false {
+	display: inline-block;
+}
+/* Scheduler Weekdays checkbox styling */
+input[type=checkbox].cnb_day_selector {
+	height: 0;
+	width: 0;
+	visibility: hidden;
+}
+
+label.cnb_day_selector {
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 35px;
+	height: 35px;
+	border-radius: 3px;
+	user-select: none;
+	font-size: 12px;
+	float: left;
+	margin-right: 10px;
+	background-color: #ddd;
+	color: #555;
+}
+
+input[type=checkbox].cnb_day_selector:checked + label.cnb_day_selector {
+	background: #3582c4;
+	color: #fff;
+}
+
+/* main section with or without sidebar */
+.cnb-one-column-section,
+.cnb-two-column-section {
+	padding-top: 10px;
+}
+.cnb-two-column-section {
+  min-width: 763px;
+}
+.cnb-one-column-section::after,
+.cnb-two-column-section::after {
+	content:'';
+	display: block;
+	clear: both;
+}
+.cnb-two-column-section .cnb-body-column {
+	margin-right: 300px;
+	padding: 0;
+}
+.cnb-one-column-section .cnb-body-column .cnb-body-content,
+.cnb-two-column-section .cnb-body-column .cnb-body-content {
+	width: 100%;
+  min-width: 463px;
+  float: left;
+	margin-bottom: 20px;
+	position: relative;
+}
+.cnb-two-column-section .cnb-side-column {
+	float: right;
+  width: 280px;
+}
+
+.cnb-side-column .cnb-promobox {
+		min-width: 255px;
+}
+.cnb-promobox {
+    position: relative;
+		margin-bottom: 20px;
+    padding: 0;
+    line-height: 1;
+}
+.cnb-promobox .cnb-promobox-header {
+    display: flex;
+    align-items: center;
+    border: 1px solid #c3c4c7;
+		background-color: #f0f0f1;
+}
+.cnb-promobox .cnb-promobox-header-blue {
+		background-color: #2371b1;
+    border: 1px solid #2371b1;
+		color: #fff;
+}
+.cnb-promobox .cnb-promobox-header .dashicons {
+    margin-left: 12px;
+}
+.cnb-one-column-section .cnb-promobox h2,
+.cnb-one-column-section .cnb-promobox h3 {
+	font-size: 16px;
+  padding: 8px 12px;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.cnb-two-column-section .cnb-promobox h2,
+.cnb-two-column-section .cnb-promobox h3 {
+	font-size: 14px;
+  padding: 8px 12px;
+  margin: 0;
+  line-height: 1.4;
+}
+.cnb-promobox .cnb-promobox-header-blue h2,
+.cnb-promobox .cnb-promobox-header-blue h3 {
+	color:#fff;
+}
+.cnb-one-column-section .cnb-promobox .inside,
+.cnb-two-column-section .cnb-promobox .inside {
+    margin: 0;
+    padding: 0;
+		position: relative;
+		line-height: 1.4;
+    font-size: 13px;
+		border: 1px solid #c3c4c7;
+		border-top:none;
+		background-color: #fff;
+		box-shadow: 0 1px 1px rgb(0 0 0 / 4%);
+}
+.cnb-one-column-section .cnb-promobox .inside,
+.cnb-one-column-section .cnb-promobox .inside p,
+.cnb-one-column-section .cnb-promobox .inside li {
+	font-size: 14px;
+}
+.inside .cnb_description {
+	display: block;
+	font-size: 12px;
+	margin-left: 16px;
+}
+.cnb-one-column-section .cnb-promobox .inside .cnb-promobox-copy,
+.cnb-two-column-section .cnb-promobox .inside .cnb-promobox-copy {
+	padding: 6px 0 0;
+}
+.cnb-promobox-copy .cnb-promobox-item {
+	margin: 5px 10px;
+}
+.cnb-one-column-section .cnb-promobox .inside .cnb-promobox-action,
+.cnb-two-column-section .cnb-promobox .inside .cnb-promobox-action {
+	padding: 10px;
+  clear: both;
+  border-top: 1px solid #dcdcde;
+  background: #f6f7f7;
+}
+.cnb-promobox-action .cnb-promobox-action-left {
+  margin-top: 8px;
+  display: inline-block;
+}
+.cnb-promobox-action .cnb-promobox-action-left.larger {
+	margin-top: 5px;
+	font-size: 110%;
+}
+.cnb-promobox-action .cnb-promobox-action-right {
+	text-align: right;
+  float: right;
+  line-height: 1.9;
+}
+
+.cnb-two-promobox-row {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+}
+.cnb-two-promobox-row .cnb-body-column {
+	width:49%;
+}
+
+@media only screen and (max-width: 850px) {
+	.cnb-two-column-section {
+	  min-width: 0;
+	}
+	.cnb-one-column-section .cnb-body-column,
+	.cnb-two-column-section .cnb-body-column {
+		margin: 0;
+	}
+	.cnb-two-column-section .cnb-body-column .cnb-body-content {
+		min-width: 0;
+	}
+	.cnb-two-column-section .cnb-side-column {
+		float: right;
+	  margin-right: 0;
+	  width: 100%;
+	}
+	.cnb-two-promobox-row .cnb-body-column {
+		width:100%;
+	}
+	.hide-on-mobile {
+		display: none;
+	}
+}

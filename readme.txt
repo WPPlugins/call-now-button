@@ -5,7 +5,7 @@ Tags: call button, click to call, convert, call now button, contact button
 Requires at least: 3.9
 Requires PHP: 5.4
 Tested up to: 5.8
-Stable tag: 0.5.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,8 +28,9 @@ Under the **Presentation tab** you can change the color of the button, move it t
 
 Under the **Settings menu** you'll find a bunch of features that allow you to enable click tracking in Google Analytics, fire a conversion tag so a call is registered as a conversion in Google Ads, adjust the size of the button or move the button further backwards in case you want something else to sit on top of it (e.g. your privacy notice).
 
-### For mobile optimized (responsive) themes
-The button is super light and fully build in CSS. The **only requirement is that your website's theme is responsive**, meaning it adapts to the size of the screen.
+###Need even more control?
+Easily upgrade the plugin to Premium to add additional features such as multiple buttons, additional actions such as mail, WhatsApp, Maps and links, a button scheduler, more advanced page selection options, Buttonbars and Multibuttons, and much more!
+
 
 
 == Installation ==
@@ -98,7 +99,7 @@ Yes, you can enter the IDs of posts and pages you wish to include or exclude.
 
 = I need way more flexibility! Isn't there a PRO version that I can use? =
 
-This is coming before the end of this year. We're currently looking for testers so if you want to give it a try already, please sign up at [callnowbutton.com](https://callnowbutton.com/).
+Yes, you can upgrade to Premium to enable tons of extra features. Checkout [callnowbutton.com](https://callnowbutton.com/) to see what's included or just give it a try.
 
 
 == Screenshots ==

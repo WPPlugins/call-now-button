@@ -7,22 +7,27 @@ function cnb_admin_footer() {
 }
 
 function cnb_show_feedback_collection() {
-    global $cnb_options;
-    $beta = '';
-    if (isset($cnb_options['cloud_beta_enabled']) && $cnb_options['cloud_beta_enabled']) {
-        $beta = '<span class="cnb_footer_beta">beta mode</span>';
-    }
-    ?>
+    global $cnb_cloud_hosting;
+
+    $url = admin_url('admin.php');
+    $upgrade_link =
+        add_query_arg(
+            array('page' => 'call-now-button-upgrade'),
+            $url );
+    $upgrade_url = esc_url( $upgrade_link );?>
     <div class="feedback-collection">
         <div class="cnb-clear"></div>
-        <p class="cnb-url cnb-center"><a href="<?php echo CNB_WEBSITE; ?>" target="_blank">Call Now Button</a><?php echo $beta ?></p>
+        <p class="cnb-url cnb-center"><a href="<?php echo CNB_WEBSITE; ?>" target="_blank">Call Now Button</a></p>
         <p class="cnb-center">Version <?php echo CNB_VERSION; ?></p>
         <p class="cnb-center cnb-spacing">
             <a href="<?php echo CNB_SUPPORT;
             cnb_utm_params("footer-links", "support"); ?>" target="_blank" title="Support">Support</a> &middot;
-            <a href="<?php echo CNB_WEBSITE; ?>feature-request/<?php cnb_utm_params("footer-links", "suggestions"); ?>"
-               target="_blank" title="Feature Requests">Suggestions</a> &middot;
-            <strong><a href="https://www.paypal.com/paypalme/jgrietveld/" target="_blank" title="Thanks or your support">Donate</a></strong>
+            <a href="<?php echo CNB_SUPPORT; ?>wordpress-free/feature-request/<?php cnb_utm_params("footer-links", "suggestions"); ?>"
+               target="_blank" title="Feature Requests">Suggestions</a>
+            <?php if (!$cnb_cloud_hosting) { ?>
+            &middot;
+            <strong><a href="<?php echo $upgrade_url ?>" title="Unlock features">Upgrade</a></strong>
+            <?php } ?>
         </p>
     </div>
 <?php

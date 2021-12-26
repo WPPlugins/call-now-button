@@ -31,10 +31,12 @@ class CnbDomain {
      *
      * @param $domain CnbDomain|null
      * @param $domain_id number|null
+     *
+     * @returns CnbDomain
      */
     public static function setSaneDefault( $domain = null, $domain_id = null ) {
         if (is_wp_error($domain)) {
-            return;
+            return $domain;
         }
 
         if ( $domain === null ) {
@@ -52,9 +54,17 @@ class CnbDomain {
         }
         if ( empty( $domain->properties ) ) {
             $domain->properties        = new CnbDomainProperties();
+        }
+        if (empty($domain->properties->scale)) {
             $domain->properties->scale = '1';
+        }
+        if (empty($domain->properties->debug)) {
             $domain->properties->debug = false;
         }
+        if (empty($domain->properties->zindex)) {
+            $domain->properties->zindex = 2147483647;
+        }
+
         if ( empty( $domain->name ) ) {
             $domain->name = null;
         }
@@ -64,7 +74,7 @@ class CnbDomain {
         if ( ! isset( $domain->trackConversion ) ) {
             $domain->trackConversion = true;
         }
-
+        return $domain;
     }
 }
 

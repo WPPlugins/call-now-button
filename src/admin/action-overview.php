@@ -69,14 +69,19 @@ class Cnb_Action_List_Table extends WP_List_Table {
      * @return array $columns, the array of columns to use with the table
      */
     function get_columns() {
+        global $cnb_options;
         $columns = array(
             'cb' => '<input type="checkbox">',
             'id' => __('ID'),
             'actionType' => __('Type'),
             'actionValue' => __('Value'),
-            'labelText' =>  __('Label'),
+            'labelText' =>  __('Label')
         );
         if ($this->button) { unset($columns['cb']); }
+
+        if ($cnb_options['advanced_view'] === 1) {
+            $columns['actionButton'] = __('Button');
+        }
         return $columns;
     }
 
@@ -145,8 +150,7 @@ class Cnb_Action_List_Table extends WP_List_Table {
         return null;
     }
 
-    function column_default( $item, $column_name )
-    {
+    function column_default( $item, $column_name ) {
         switch( $column_name ) {
             case 'id':
             case 'actionValue':
@@ -155,12 +159,33 @@ class Cnb_Action_List_Table extends WP_List_Table {
             // Handled by column_actionType
             case 'actionType':
                 return null;
+            case 'actionButton':
+                $url = admin_url('admin.php');
+                $buttons = $item[$column_name];
+                if ($buttons && is_array($buttons)) {
+                    foreach ($buttons as $button) {
+                        if (!is_wp_error($button)) {
+                            $new_link =
+                                add_query_arg(
+                                    array(
+                                        'page' => 'call-now-button',
+                                        'action' => 'edit',
+                                        'id' => $button->id,
+                                    ),
+                                    $url);
+                            $new_url = esc_url_raw($new_link);
+                            return '<a href="'.$new_url.'">' . esc_html($button->name) . '</a>';
+                        }
+                    }
+                }
+                break;
             default:
                 return '<em>Unknown column ' .esc_html($column_name) . '</em>';
         }
     }
 
     private function get_data() {
+        global $cnb_options;
         $actions = array();
         if ($this->button === null) {
             $actions = CnbAppRemote::cnb_remote_get_actions();
@@ -182,8 +207,15 @@ class Cnb_Action_List_Table extends WP_List_Table {
 
         $data = array();
         foreach ($actions as $action) {
+            // Button info
+            $button = array();
+            if ($cnb_options['advanced_view'] === 1) {
+                $button = CnbAppRemote::cnb_remote_get_button_for_action($action->id);
+            }
+
             $data[] = array(
                 'id' => $action->id,
+                'actionButton' => $button,
                 'actionType' => $action->actionType,
                 'actionValue' => $action->actionValue,
                 'labelText' => $action->labelText

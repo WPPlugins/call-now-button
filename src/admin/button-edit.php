@@ -25,7 +25,7 @@ function cnb_add_header_button_edit($button = null) {
     }
     $buttonTypes = cnb_get_button_types();
     $typeName = $buttonTypes[$type];
-    echo 'Edit ' . esc_html($typeName) . ': "' . esc_html($name) . '"';
+    echo 'Editing ' . esc_html($typeName) . ' <span class="cnb_button_name">' . esc_html($name) . '</span>';
 }
 
 function cnb_create_tab_url_button($button, $tab) {
@@ -103,8 +103,7 @@ function cnb_admin_create_button() {
         $redirect_url  = esc_url_raw( $redirect_link );
         wp_safe_redirect( $redirect_url );
         exit;
-    }
-    else {
+    } else {
         wp_die( __( 'Invalid nonce specified', CNB_NAME), __( 'Error', CNB_NAME), array(
             'response' 	=> 403,
             'back_link' => 'admin.php?page=' . $cnb_slug_base,
@@ -199,15 +198,10 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
     $cnb_multi_image = esc_url(plugins_url( '../../resources/images/button-new-multi.png', __FILE__ ));
     $cnb_full_image = esc_url(plugins_url( '../../resources/images/button-new-full.png', __FILE__ ));
 
-    $show_submit_button = true;
     $submit_button_text = array_key_exists('submit_button_text', $options) ? $options['submit_button_text'] : '';
     $hide_on_modal = array_key_exists('modal_view', $options) && $options['modal_view'] === true;
-    $show_advanced_view_only = array_key_exists('advanced_view', $options) && $options['advanced_view'] === 1;
     if($hide_on_modal) {
         echo '<script type="text/javascript">cnb_hide_on_modal_set=1</script>';
-    }
-    if ($show_advanced_view_only) {
-        echo '<script type="text/javascript">show_advanced_view_only_set=1</script>';
     }
 
     // Create "add Action" link WITH Button association
@@ -246,23 +240,27 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
             <input type="hidden" name="actions[<?php esc_attr_e($action->id) ?>][id]" value="<?php esc_attr_e($action->id) ?>" />
         <?php } ?>
 
-        <div class="cnb-button-name-field <?php if(!$hide_on_modal) { echo cnb_is_active_tab('basic_options'); } else { echo 'nav-tab-only'; } ?>">
-            <label for="cnb[name]"><input type="text" name="cnb[name]" id="cnb[name]" class="large-text" placeholder="Button name" required="required" value="<?php esc_attr_e($button->name); ?>" /></label>
-        </div>
-
         <table class="form-table <?php if(!$hide_on_modal) { echo cnb_is_active_tab('basic_options'); } else { echo 'nav-tab-only'; } ?>">
-            <tr class="cnb_hide_on_modal">
-                <th scope="row">Button status</th>
+          <tr class="cnb_hide_on_modal">
+              <th></th>
+              <td></td>
+          </tr>
+          <tr>
+              <th scope="row"><label for="cnb[name]">Button name</label></th>
 
                 <td class="activated">
-                    <div class="cnb-radio-item">
-                        <input id="cnb-disable" type="radio" name="cnb[active]" value="0" <?php checked(false, $button->active); ?> />
-                        <label for="cnb-disable">Disabled</label>
-                    </div>
-                    <div class="cnb-radio-item">
-                        <input id="cnb-enable" type="radio" name="cnb[active]" value="1" <?php checked(true, $button->active); ?> />
-                        <label for="cnb-enable">Enabled</label>
-                    </div>
+                    <label for="cnb[name]"><input type="text" name="cnb[name]" id="cnb[name]" required="required" value="<?php esc_attr_e($button->name); ?>" /></label>
+                </td>
+            </tr>
+            <tr class="cnb_hide_on_modal">
+                <th scope="row"><label for="cnb-enable">Button status</label></th>
+
+                <td class="activated">
+                    <input type="hidden" name="cnb[active]" value="0" />
+                    <input id="cnb-enable" class="cnb_toggle_checkbox" type="checkbox" name="cnb[active]" value="1" <?php checked(true, $button->active); ?> />
+                    <label for="cnb-enable" class="cnb_toggle_label">Toggle</label>
+                    <span data-cnb_toggle_state_label="cnb-enable" class="cnb_toggle_state cnb_toggle_false">Inactive</span>
+                    <span data-cnb_toggle_state_label="cnb-enable" class="cnb_toggle_state cnb_toggle_true">Active</span>
                 </td>
             </tr>
             <tr class="cnb_hide_on_modal cnb_advanced_view">
@@ -304,10 +302,10 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
                         if (sizeof($button->actions) > 0) {
                             $action = $button->actions[0];
                         }
-                        cnb_admin_page_action_edit_render_main($action, $button, false);
+                        cnb_admin_page_action_edit_render_main($action, $button, $default_domain, false);
                     }
                 } else {
-                    // Only render the Actions table if that is the active tab (otherwise it's a pretty expensive operation)
+                    // Only render the Actions' table if that is the active tab (otherwise it's a pretty expensive operation)
                     if (!empty($is_active_tab_basic_options)) {
                         ?></table>
                         <div class="cnb-button-edit-action-table <?php if(!$hide_on_modal) { echo cnb_is_active_tab('basic_options'); } else { echo 'nav-tab-only'; } ?>">
@@ -319,7 +317,6 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
             <?php if ($button_id === 'new') { ?>
                 <tr>
                     <th scope="row">Select button type</th>
-
                 </tr>
                 <tr>
                     <td scope="row" colspan="2" class="cnb_type_selector">
@@ -409,7 +406,7 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
                             <div class="cnb-radio-item">
                                 <input type="radio" id="appearance3" name="cnb[options][placement]"
                                        value="BOTTOM_CENTER" <?php checked('BOTTOM_CENTER', $button->options->placement); ?>>
-                                <label title="bottom-center" for="appearance3">Center bottom</label>
+                                <label title="bottom-center" for="appearance3">Center</label>
                             </div>
 
                             <!-- Extra placement options -->
@@ -449,55 +446,80 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
         </table>
         <table class="form-table <?php echo cnb_is_active_tab('visibility') ?>">
             <tbody id="cnb_form_table_visibility">
+              <tr>
+                <td></td>
+              </tr>
+              <tr>
+                  <th scope="row"><label for="cnb_button_options_displaymode">Display on </label></th>
+                  <td class="appearance">
+                          <select name="cnb[options][displayMode]" id="cnb_button_options_displaymode">
+                              <option value="MOBILE_ONLY"<?php selected('MOBILE_ONLY', $button->options->displayMode) ?>>Mobile only</option>
+                              <option value="DESKTOP_ONLY"<?php selected('DESKTOP_ONLY', $button->options->displayMode) ?>>Desktop only</option>
+                              <option value="ALWAYS"<?php selected('ALWAYS', $button->options->displayMode) ?>>All screens</option>
+                          </select>
+                  </td>
+                </tr>
+                  <tr>
+                    <th>
+                      <h2>Select pages</h2>
+                    </th>
+                  </tr>
             <tr>
-                <th scope="row"><h2>Conditions <input type="button" onclick="return cnb_add_condition();" value="Add New" class="button button-secondary page-title-action"></h2>
+                <th><input type="button" onclick="return cnb_add_condition();" value="Add New Rule" class="button button-secondary page-title-action"></th>
             </tr>
             <?php if (empty($button->conditions)) { ?>
                 <tr>
                     <td colspan="2">
-                        <p>You have no Conditions yet.</p>
-                        <p>Conditions allow you to show/hide the Button on page URLs you specify.</p>
-                        <p>Click <code>Add Condition</code> below to create your first Condition.</p>
+                        <p class="cnb_paragraph">You have no page visibility rules set up. This means that your button will show on all pages.</p>
+                        <p class="cnb_paragraph">Page visibility rules give you full control over which pages the button should appear on.</p>
+                        <p class="cnb_paragraph">Click the <code>Add New Rule</code> button above to add a rule. You can freely mix and match rules to meet your requirements.</p>
                     </td>
                 </tr>
             <?php } else { ?>
                 <?php foreach ($button->conditions as $condition) { ?>
-                <tr class="appearance" id="cnb_condition_<?php esc_attr_e($condition->id) ?>">
-                    <th scope="row"><label for="condition[<?php esc_attr_e($condition->id) ?>][filterType]">Condition
-                            <div class="cnb_font_normal cnb_font_90 cnb_advanced_view">ID: <code class="cnb_font_90"><?php esc_html_e($condition->id) ?></code></div></label></th>
-                        <td>
-                        <input type="hidden" name="condition[<?php esc_attr_e($condition->id) ?>][id]" value="<?php esc_attr_e($condition->id) ?>" />
-                        <input type="hidden" name="condition[<?php esc_attr_e($condition->id) ?>][conditionType]" value="<?php esc_attr_e($condition->conditionType) ?>" />
-                        <input type="hidden" name="condition[<?php esc_attr_e($condition->id) ?>][delete]" id="cnb_condition_<?php esc_attr_e($condition->id) ?>_delete" value="" />
-                        <select name="condition[<?php esc_attr_e($condition->id) ?>][filterType]" id="condition[<?php esc_attr_e($condition->id) ?>][filterType]">
-                                <option value="INCLUDE"<?php selected('INCLUDE', $condition->filterType) ?>>Include</option>
-                                <option value="EXCLUDE"<?php selected('EXCLUDE', $condition->filterType) ?>>Exclude</option>
-                            </select><br />
-
-                            <label>
-                            <select name="condition[<?php esc_attr_e($condition->id) ?>][matchType]">
-                                    <?php foreach (cnb_get_condition_match_types() as $condition_match_type_key => $condition_match_type_value) { ?>
-                                    <option value="<?php esc_attr_e($condition_match_type_key) ?>"<?php selected($condition_match_type_key, $condition->matchType) ?>>
-                                        <?php esc_html_e($condition_match_type_value) ?>
-                                        </option>
-                                    <?php } ?>
-                                </select>
-                            </label><br />
-
-                            <label>
-                            <input type="text" name="condition[<?php esc_attr_e($condition->id) ?>][matchValue]" value="<?php esc_attr_e($condition->matchValue); ?>"/>
-                            </label>
-
-                            <?php // Match old "Hide button on front page"
-                            if ($condition->conditionType === 'URL' && $condition->filterType === 'EXCLUDE' && $condition->matchType === 'EXACT' && $condition->matchValue === get_home_url()) { ?>
-                                <p class="description"><span class="dashicons dashicons-info"></span> This condition matches the legacy "<strong>Hide button on front page</strong>" checkbox.</p>
-                            <?php } else { ?>
-                                <br />
-                            <?php }?>
-
-                        <input type="button" onclick="return cnb_remove_condition('<?php echo esc_js($condition->id) ?>');" value="Remove Condition" class="button-link button-link-delete">
-                        </td>
-                    </tr>
+                  <tr class="appearance" id="cnb_condition_<?php esc_attr_e($condition->id) ?>">
+                    <td colspan="2" style="padding: 0;">
+                        <table class="cnb_condition_rule">
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <input type="hidden" name="condition[<?php esc_attr_e($condition->id) ?>][id]" value="<?php esc_attr_e($condition->id) ?>" />
+                                        <input type="hidden" name="condition[<?php esc_attr_e($condition->id) ?>][conditionType]" value="<?php esc_attr_e($condition->conditionType) ?>" />
+                                        <input type="hidden" name="condition[<?php esc_attr_e($condition->id) ?>][delete]" id="cnb_condition_<?php esc_attr_e($condition->id) ?>_delete" value="" />
+                                         <label for="condition[<?php esc_attr_e($condition->id) ?>][filterType]">
+                                            <select name="condition[<?php esc_attr_e($condition->id) ?>][filterType]" id="condition[<?php esc_attr_e($condition->id) ?>][filterType]">
+                                                <option value="INCLUDE"<?php selected('INCLUDE', $condition->filterType) ?>>Include</option>
+                                                <option value="EXCLUDE"<?php selected('EXCLUDE', $condition->filterType) ?>>Exclude</option>
+                                            </select>
+                                        </label>
+                                    </td>
+                                    <td>
+                                        <select name="condition[<?php esc_attr_e($condition->id) ?>][matchType]">
+                                            <?php foreach (cnb_get_condition_match_types() as $condition_match_type_key => $condition_match_type_value) { ?>
+                                            <option value="<?php esc_attr_e($condition_match_type_key) ?>"<?php selected($condition_match_type_key, $condition->matchType) ?>>
+                                                <?php esc_html_e($condition_match_type_value) ?>
+                                                </option>
+                                            <?php } ?>
+                                        </select>
+                                    </td>
+                                    <td class="max_width_column">
+                                        <input type="text" name="condition[<?php esc_attr_e($condition->id) ?>][matchValue]" value="<?php esc_attr_e($condition->matchValue); ?>"/>
+                                        <a onclick="return cnb_remove_condition('<?php echo esc_js($condition->id) ?>');" title="Remove Condition" class="button-link button-link-delete"><span class="dashicons dashicons-no"></span></a>
+                                    </td>
+                                </tr>
+                                <?php // Match old "Hide button on front page"
+                                if ($condition->conditionType === 'URL' && $condition->filterType === 'EXCLUDE' && $condition->matchType === 'EXACT' && $condition->matchValue === get_home_url()) { ?>
+                                <tr>
+                                    <td colspan="3"><p class="description" style="text-align: center;"><span class="dashicons dashicons-info"></span> This condition matches the plugin's "<strong>Hide button on front page</strong>" checkbox.</p></td>
+                                </tr>
+                                <?php } ?>
+                                <tr class="cnb_advanced_view">
+                                    <td colspan="3" style="padding: 5px 10px"><div class="cnb_font_normal cnb_font_90">ID: <code class="cnb_font_90"><?php esc_html_e($condition->id) ?></code></div></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
                 <?php } } ?>
             <tr id="cnb_form_table_add_condition">
                 <th></th>
@@ -509,7 +531,7 @@ function cnb_button_edit_form($button_id, $button, $default_domain, $options=arr
         </table>
 
         <input type="hidden" name="cnb[version]" value="<?php echo CNB_VERSION; ?>"/>
-        <?php if ($show_submit_button) {submit_button($submit_button_text);} ?>
+        <?php submit_button($submit_button_text); ?>
     </form>
     <?php
 }

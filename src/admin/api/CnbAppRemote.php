@@ -62,8 +62,9 @@ class CnbAppRemoteHelper {
         }
 
         return array(
+            'id'              => !empty( $action['id'] ) ? $action['id'] : null,
             'actionType'      => !empty( $action['actionType'] ) ? $action['actionType'] : 'PHONE',
-            'actionValue'     => $action['actionValue'],
+            'actionValue'     => !empty( $action['actionValue'] ) ? $action['actionValue'] : '',
             'schedule'        => $schedule,
             'backgroundColor' => !empty( $action['backgroundColor'] ) ? $action['backgroundColor'] : '#009900',
             'iconColor'       => !empty( $action['iconColor'] ) ? $action['iconColor'] : '#ffffff',
@@ -385,6 +386,12 @@ class CnbAppRemote {
         return self::cnb_remote_get( $rest_endpoint );
     }
 
+    public static function cnb_remote_update_user_info($user) {
+        $rest_endpoint = '/v1/user';
+
+        return self::cnb_remote_patch( $rest_endpoint, $user );
+    }
+
     /**
      * This returns the domain matching the WordPress domain
      * @return mixed|WP_Error
@@ -444,6 +451,12 @@ class CnbAppRemote {
         return self::cnb_remote_get( $rest_endpoint );
     }
 
+    public static function cnb_remote_get_button_for_action( $id ) {
+        $rest_endpoint = '/v1/action/button/' . $id;
+
+        return self::cnb_remote_get( $rest_endpoint );
+    }
+
     public static function cnb_remote_get_conditions() {
         $rest_endpoint = '/v1/condition';
 
@@ -452,6 +465,12 @@ class CnbAppRemote {
 
     public static function cnb_remote_get_condition( $id ) {
         $rest_endpoint = '/v1/condition/' . $id;
+
+        return self::cnb_remote_get( $rest_endpoint );
+    }
+
+    public static function cnb_remote_get_button_for_condition( $id ) {
+        $rest_endpoint = '/v1/condition/button/' . $id;
 
         return self::cnb_remote_get( $rest_endpoint );
     }
@@ -501,6 +520,11 @@ class CnbAppRemote {
         return self::cnb_remote_delete( $rest_endpoint, $button );
     }
 
+    /**
+     * @param $domain array with at least `id` set
+     *
+     * @return mixed|WP_Error
+     */
     public static function cnb_remote_delete_domain( $domain ) {
         // Find the ID in the options
         $domainId = $domain['id'];
@@ -565,7 +589,6 @@ class CnbAppRemote {
         $body = $helper->convertAction($action);
 
         $rest_endpoint = '/v1/action/' . $actionId;
-
         return self::cnb_remote_patch( $rest_endpoint, $body );
     }
 

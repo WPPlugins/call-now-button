@@ -14,6 +14,9 @@ class CnbNotice {
         $this->dismiss_option = $dismiss_option;
     }
 
+    /**
+     * @var string|null info, success, warning, error
+     */
     public $type;
     public $message;
     public $dismissable;

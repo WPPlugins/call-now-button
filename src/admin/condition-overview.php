@@ -69,6 +69,7 @@ class Cnb_Condition_List_Table extends WP_List_Table {
      * @return array $columns, the array of columns to use with the table
      */
     function get_columns() {
+        global $cnb_options;
         $columns = array(
             'cb' => '<input type="checkbox">',
             'id' => __('ID'),
@@ -78,6 +79,10 @@ class Cnb_Condition_List_Table extends WP_List_Table {
             'matchValue' => __('Match value'),
         );
         if ($this->button) { unset($columns['cb']); }
+
+        if ($cnb_options['advanced_view'] === 1) {
+            $columns['conditionButton'] = __('Button');
+        }
         return $columns;
     }
 
@@ -157,12 +162,34 @@ class Cnb_Condition_List_Table extends WP_List_Table {
                 return '<code>' . esc_html($item[ $column_name ]) . '</code>';
             case 'matchValue':
                 return !empty($item[$column_name]) ? esc_html($item[$column_name]) : '<em>No value</em>';
+            case 'conditionButton':
+                $url = admin_url('admin.php');
+                $buttons = $item[$column_name];
+                if ($buttons && is_array($buttons)) {
+                    foreach ($buttons as $button) {
+                        if (!is_wp_error($button)) {
+                            $new_link =
+                                add_query_arg(
+                                    array(
+                                        'page' => 'call-now-button',
+                                        'action' => 'edit',
+                                        'tab' => 'visibility',
+                                        'id' => $button->id,
+                                    ),
+                                    $url);
+                            $new_url = esc_url_raw($new_link);
+                            return '<a href="'.$new_url.'">' . esc_html($button->name) . '</a>';
+                        }
+                    }
+                }
+                break;
             default:
                 return '<em>Unknown column ' .esc_html($column_name) . '</em>';
         }
     }
 
     private function get_data() {
+        global $cnb_options;
         $entities = array();
         if ($this->button === null) {
             $entities = CnbAppRemote::cnb_remote_get_conditions();
@@ -184,9 +211,15 @@ class Cnb_Condition_List_Table extends WP_List_Table {
 
         $data = array();
         foreach ($entities as $entity) {
+            // Button info
+            $button = array();
+            if ($cnb_options['advanced_view'] === 1) {
+                $button = CnbAppRemote::cnb_remote_get_button_for_condition($entity->id);
+            }
             $data[] = array(
                 'id' => $entity->id,
                 'conditionType' => $entity->conditionType,
+                'conditionButton' => $button,
                 'filterType' => $entity->filterType,
                 'matchType' => $entity->matchType,
                 'matchValue' => $entity->matchValue,

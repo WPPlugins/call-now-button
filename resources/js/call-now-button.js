@@ -4,7 +4,7 @@ function cnb_setup_colors() {
 	jQuery('.cnb-iconcolor-field').wpColorPicker();
 
 	// Reveal additional button placements when clicking "more"
-	jQuery("#cnb-more-placements").click(function(e){
+	jQuery("#cnb-more-placements").on('click', function(e){
 		e.preventDefault();
 		jQuery(".cnb-extra-placement").css("display","block");
 		jQuery("#cnb-more-placements").remove();
@@ -12,17 +12,17 @@ function cnb_setup_colors() {
 
 	// TODO The input names AND radioValue might have to be changed to reflect new values
 	// Option to Hide Icon is only visible when the full width button is selected
-	var radioValue = jQuery("input[name='cnb[appearance]']:checked").val();
-	var textValue 	= jQuery("input[name='cnb[text]']").val();
-	if(radioValue != 'full' && radioValue != 'tfull') {
+	const radioValue = jQuery("input[name='cnb[appearance]']:checked").val();
+	const textValue = jQuery("input[name='cnb[text]']").val();
+	if(radioValue !== 'full' && radioValue !== 'tfull') {
 		jQuery('#hideIconTR').hide();
 	} else if(textValue.length < 1) {
 		jQuery('#hideIconTR').hide();
 	}
 	jQuery('input[name="cnb[appearance]"]').on("change",function(){
-		var radioValue 	= jQuery("input[name='cnb[appearance]']:checked").val();
-		var textValue 	= jQuery("input[name='cnb[text]']").val();
-		if(radioValue != 'full' && radioValue != 'tfull') {
+		const radioValue = jQuery("input[name='cnb[appearance]']:checked").val();
+		const textValue = jQuery("input[name='cnb[text]']").val();
+		if(radioValue !== 'full' && radioValue !== 'tfull') {
 			jQuery('#hideIconTR').hide();
 		} else if(textValue.length > 0 ) {
 			jQuery('#hideIconTR').show();
@@ -42,16 +42,16 @@ function cnb_setup_sliders() {
 
 function cnb_update_sliders() {
 	// Zoom slider - show percentage
-	var cnb_slider = document.getElementById("cnb_slider");
+	const cnb_slider = document.getElementById("cnb_slider");
 	if (cnb_slider && cnb_slider.value) {
-		var cnb_slider_value = document.getElementById("cnb_slider_value");
+		const cnb_slider_value = document.getElementById("cnb_slider_value");
 		cnb_slider_value.innerHTML = '(' + Math.round(cnb_slider.value * 100) + '%)';
 	}
 
 	// Z-index slider - show steps
-	var cnb_order_slider = document.getElementById("cnb_order_slider");
+	const cnb_order_slider = document.getElementById("cnb_order_slider");
 	if (cnb_order_slider && cnb_order_slider.value) {
-		var cnb_order_value = document.getElementById("cnb_order_value");
+		const cnb_order_value = document.getElementById("cnb_order_value");
 		cnb_order_value.innerHTML = cnb_order_slider.value;
 	}
 }
@@ -80,30 +80,56 @@ function cnb_disable_api_key_when_cloud_hosting_is_disabled() {
 	}
 }
 
+function cnb_animate_saving() {
+	jQuery('.call-now-button #submit').on('click', function (event) {
+		// if value is saving, skip...
+		if (jQuery(this).prop('value') === 'Saving...') {
+			event.preventDefault();
+			return;
+		}
+		// Check if the form will actually subbmit...
+		const valid = jQuery(this).closest('form')[0].checkValidity();
+		if (valid) {
+			jQuery(this).addClass('is-busy');
+			jQuery(this).prop('value', 'Saving...');
+			jQuery(this).prop('aria-disabled', 'true');
+		}
+	})
+}
+
 let cnb_add_condition_counter = 0;
 function cnb_add_condition() {
 	let template = `
-		<th scope="row">Condition <div class="cnb_font_normal cnb_font_90">new/unsaved</div></th>
-		<td>
-			<input type="hidden" name="condition[${cnb_add_condition_counter}][id]" value="" />
-			<input type="hidden" name="condition[${cnb_add_condition_counter}][conditionType]" value="URL" />
-			<input type="hidden" name="condition[${cnb_add_condition_counter}][delete]" id="cnb_condition_${cnb_add_condition_counter}_delete" value="" />
-			<select name="condition[${cnb_add_condition_counter}][filterType]">
-				<option value="INCLUDE">Include</option>
-				<option value="EXCLUDE">Exclude</option>
-			</select><br />
-
-			<select name="condition[${cnb_add_condition_counter}][matchType]">
-					<option value="SIMPLE">Page path is:</option>
-					<option value="EXACT">Page URL is:</option>
-					<option value="SUBSTRING">Page URL contains:</option>
-					<option value="REGEX">Page URL matches RegEx:</option>
-			</select><br />
-
-			<input type="text" name="condition[${cnb_add_condition_counter}][matchValue]" value=""/><br />
-
-			<input type="button" onclick="return cnb_remove_condition('${cnb_add_condition_counter}');" value="Remove Condition" class="button-link button-link-delete"></td>
-		</td>
+	<td colspan="2" style="padding: 0;">
+			<table class="cnb_condition_rule">
+					<tbody>
+							<tr>
+									<td>
+											<input type="hidden" name="condition[${cnb_add_condition_counter}][id]" value="" />
+											<input type="hidden" name="condition[${cnb_add_condition_counter}][conditionType]" value="URL" />
+											<input type="hidden" name="condition[${cnb_add_condition_counter}][delete]" id="cnb_condition_${cnb_add_condition_counter}_delete" value="" />
+											<select name="condition[${cnb_add_condition_counter}][filterType]">
+												<option value="INCLUDE">Include</option>
+												<option value="EXCLUDE">Exclude</option>
+											</select>
+									</td>
+									<td>
+											<select class="js-condition-matchtype" data-cnb-condition-id="${cnb_add_condition_counter}" name="condition[${cnb_add_condition_counter}][matchType]">
+															<option value="SIMPLE">Page path is:</option>
+															<option value="EXACT">Page URL is:</option>
+															<option value="SUBSTRING">Page URL contains:</option>
+															<option value="REGEX">Page URL matches RegEx:</option>
+											</select>
+									</td>
+									<td class="max_width_column">
+											<input class="js-condition-matchvalue-${cnb_add_condition_counter}" type="text" name="condition[${cnb_add_condition_counter}][matchValue]" value="" placeholder="e.g. /blog/" />
+											<a onclick="return cnb_remove_condition('${cnb_add_condition_counter}');" title="Remove Condition" class="button-link button-link-delete"><span class="dashicons dashicons-no" style="padding-top: 5px;"></span>
+											</a>
+									</td>
+							</tr>
+					</tbody>
+			</table>
+	</td>
 `;
 
 	let table = document.getElementById('cnb_form_table_visibility');
@@ -116,7 +142,34 @@ function cnb_add_condition() {
 	table.insertBefore(rowElement, container);
 
 	cnb_add_condition_counter++;
+	cnb_show_condition_placeholder();
 	return false;
+}
+
+// Show an example condition in the form field for each of the match types
+function cnb_show_condition_placeholder() {
+	jQuery('.js-condition-matchtype').on('change', function () {
+		const optionSelected = jQuery(this).val();
+		const conditionId = jQuery(this).data('cnb-condition-id');
+		let placeholderText;
+		if(optionSelected === 'SIMPLE') {
+			placeholderText = '/blog/';
+		} else if(optionSelected === 'EXACT') {
+			placeholderText = 'https://www.example.com/sample-page/';
+		} else if(optionSelected === 'SUBSTRING') {
+			placeholderText = 'category/';
+		} else if(optionSelected === 'REGEX') {
+			placeholderText = '/(index|about)(\?id=[0-9]+)?$';
+		}
+		jQuery('.js-condition-matchvalue-' + conditionId).attr('placeholder', 'e.g. ' + placeholderText);
+	});
+}
+
+function cnb_setup_toggle_label_clicks() {
+	jQuery('.cnb_toggle_state').on( "click", function() {
+		const stateLabel = jQuery(this).data('cnb_toggle_state_label');
+		jQuery('#' + stateLabel).trigger('click');
+	});
 }
 
 function cnb_remove_condition(id) {
@@ -133,7 +186,7 @@ function cnb_remove_condition(id) {
 }
 
 function cnb_action_appearance() {
-	jQuery('#cnb_action_type').change(function (obj) {
+	jQuery('#cnb_action_type').on('change', function (obj) {
 		cnb_action_update_appearance(obj.target.value);
 	});
 
@@ -201,41 +254,64 @@ function cnb_action_appearance() {
 }
 
 function cnb_action_update_appearance(value) {
-	jQuery('.cnb-action-properties-email').hide();
-	jQuery('.cnb-action-properties-email-extra').hide();
-	jQuery('.cnb-action-properties-whatsapp').hide();
-	jQuery('.cnb-action-properties-whatsapp-extra').hide();
-	jQuery('.cnb-action-properties-map').hide();
-	jQuery('.cnb-action-value').show();
-	jQuery('#cnb_action_value_input').prop( 'disabled', false );
-	jQuery('#cnb_action_value_input_whatsapp').prop( 'disabled', true );
+	const emailEle = jQuery('.cnb-action-properties-email');
+	const emailExtraEle = jQuery('.cnb-action-properties-email-extra');
+	const whatsappEle = jQuery('.cnb-action-properties-whatsapp');
+	const whatsappExtraEle = jQuery('.cnb-action-properties-whatsapp-extra');
+
+	const propertiesEle = jQuery('.cnb-action-properties-map');
+	const valueEle = jQuery('.cnb-action-value');
+	const valueTextEle = jQuery('#cnb_action_value_input');
+	const valuelabelEle = jQuery('#cnb_action_value');
+	const whatsappValueEle = jQuery('#cnb_action_value_input_whatsapp')
+	emailEle.hide();
+	emailExtraEle.hide();
+	whatsappEle.hide();
+	whatsappExtraEle.hide();
+	propertiesEle.hide();
+
+
+	valueEle.show();
+	valueTextEle.prop( 'disabled', false );
+	whatsappValueEle.prop( 'disabled', true );
+
+	valueTextEle.removeAttr("required")
+	whatsappValueEle.removeAttr("required")
+
 	switch (value) {
 		case 'PHONE':
-			jQuery('#cnb_action_value').text('Phone number');
+			valuelabelEle.text('Phone number');
+			valueTextEle.attr("required", "required");
 			break
 		case 'ANCHOR':
-			jQuery('#cnb_action_value').text('On-page anchor');
+			valuelabelEle.text('On-page anchor');
+			valueTextEle.attr("required", "required");
 			break
 		case 'LINK':
-			jQuery('#cnb_action_value').text('Full URL');
+			valuelabelEle.text('Full URL');
+			valueTextEle.attr("required", "required");
 			break
 		case 'EMAIL':
-			jQuery('#cnb_action_value').text('E-mail address');
-			jQuery('.cnb-action-properties-email').show()
+			valuelabelEle.text('E-mail address');
+			valueTextEle.attr("required", "required");
+			emailEle.show()
 			break
 		case 'WHATSAPP':
-			jQuery('#cnb_action_value').text('Whatsapp number');
-			jQuery('.cnb-action-value').hide();
-			jQuery('#cnb_action_value_input').prop( 'disabled', true );
-			jQuery('#cnb_action_value_input_whatsapp').prop( 'disabled', false );
-			jQuery('.cnb-action-properties-whatsapp').show();
+			valuelabelEle.text('Whatsapp number');
+			valueEle.hide();
+			valueTextEle.prop( 'disabled', true );
+			whatsappValueEle.prop( 'disabled', false );
+			whatsappEle.show();
+			whatsappValueEle.attr("required", "required");
 			break
 		case 'MAP':
-			jQuery('#cnb_action_value').text('Address');
-			jQuery('.cnb-action-properties-map').show();
+			valuelabelEle.text('Address');
+			valueTextEle.attr("required", "required");
+			propertiesEle.show();
 			break
 		default:
-			jQuery('#cnb_action_value').text('Action value');
+			valuelabelEle.text('Action value');
+			valueTextEle.attr("required", "required");
 	}
 }
 
@@ -244,7 +320,7 @@ function cnb_action_update_map_link(element) {
 }
 
 function cnb_hide_edit_action_if_advanced() {
-	var element = jQuery('#toplevel_page_call-now-button li.current a');
+	const element = jQuery('#toplevel_page_call-now-button li.current a');
 	if (element.text() === 'Edit action') {
 		element.removeAttr('href');
 		element.css('cursor', 'default');
@@ -252,7 +328,7 @@ function cnb_hide_edit_action_if_advanced() {
 }
 
 function cnb_hide_edit_domain_upgrade_if_advanced() {
-	var element = jQuery('#toplevel_page_call-now-button li.current a');
+	const element = jQuery('#toplevel_page_call-now-button li.current a');
 	if (element.text() === 'Upgrade domain') {
 		element.removeAttr('href');
 		element.css('cursor', 'default');
@@ -261,6 +337,7 @@ function cnb_hide_edit_domain_upgrade_if_advanced() {
 
 function cnb_hide_on_modal() {
 	jQuery('.cnb_hide_on_modal').hide();
+	jQuery('.cnb_hide_on_modal input').removeAttr('required');
 }
 
 function show_advanced_view_only() {
@@ -268,14 +345,18 @@ function show_advanced_view_only() {
 }
 
 function cnb_strip_beta_from_referrer() {
-	var referer = jQuery('input[name="_wp_http_referer"]');
+	const referer = jQuery('input[name="_wp_http_referer"]');
 	if (referer && referer.val()) {
 		referer.val(referer.val().replace('&beta', ''))
 	}
 }
 
+/**
+ * This calls the admin-ajax action called 'cnb_delete_action'
+ */
 function cnb_delete_action() {
-	jQuery('.cnb-button-edit-action-table tbody[data-wp-lists="list:cnb_list_action"]#the-list span.delete a[data-ajax="true"]').click(function(){
+	jQuery('.cnb-button-edit-action-table tbody[data-wp-lists="list:cnb_list_action"]#the-list span.delete a[data-ajax="true"]')
+		.on('click', function(){
 		// Prep data
 		const id = jQuery(this).data('id');
 		const bid = jQuery(this).data('bid');
@@ -304,6 +385,8 @@ function cnb_delete_action() {
 			}
 		});
 
+		// Remove ID from Button array
+		jQuery('input[name^="actions['+id+']"').remove();
 		return false;
 	});
 }
@@ -312,80 +395,129 @@ function cnb_delete_action() {
  * function for the button type selection in the New button modal
  */
 function cnb_button_overview_modal() {
-	jQuery(".cnb_type_selector_item").click(function(){
+	jQuery(".cnb_type_selector_item").on('click', function(){
 		jQuery(".cnb_type_selector_item").removeClass('cnb_type_selector_active');
 		jQuery(this).addClass("cnb_type_selector_active");
-		var cnbType = jQuery(this).attr("data-cnb-selection");
+		const cnbType = jQuery(this).attr("data-cnb-selection");
 		jQuery('#cnb_type').val(cnbType);
 	});
-}
 
-/**
- * function for the currency selector on the Upgrade page
- */
-function cnb_domain_upgrade_currency() {
-	jQuery(".cnb-currency-select").click(function(){
-		jQuery(".cnb-currency-select").removeClass('nav-tab-active');
-		jQuery(".currency-box").removeClass('currency-box-active');
-		jQuery(this).addClass("nav-tab-active");
-		var currencyType = jQuery(this).attr("data-cnb-currency");
-		var currencySelector = 'currency-box-' + currencyType;
-		jQuery('.' + currencySelector).addClass('currency-box-active');
+	jQuery("#cnb-button-overview-modal-add-new").on("click", function() {
+		setTimeout(function () {
+			jQuery("input[name='cnb[name]']").trigger("focus");
+		});
 	});
 }
 
 
+
 /**
- * Request a Stripe Checkout Session ID for a given domain and a selected plan
+ * Logic for the profile form.
+ * Toggles visibility and requirements based on selected country and VAT setting.
+ * Erases values when switching to a different country during data entry (e.g. state value will be dropped when country is switched from USA to Belgium)
+ */
+function cnb_profile_edit_setup() {
+	const countryEle = jQuery('#cnb_profile_country')
+	const euVatEle = jQuery("#cnb-euvatbusiness")
+	// First time setup of page
+	const currentCountry = countryEle.val();
+	cnb_profile_show_hide_fields(currentCountry);
+
+	cnb_profile_show_hide_tax_fields(euVatEle)
+
+	countryEle.on('change',function() {
+		const currentCountry = jQuery(this).val();
+		cnb_profile_show_hide_fields(currentCountry);
+	});
+	euVatEle.on('change',function() {
+		const element = jQuery(this);
+		cnb_profile_show_hide_tax_fields(element)
+	});
+}
+
+function cnb_profile_show_hide_tax_fields(element) {
+	if(element.is(":checked")) {
+		jQuery(".cnb_vat_companies_show").show();
+		jQuery(".cnb_vat_companies_required").attr("required","required");
+	} else {
+		jQuery(".cnb_vat_companies_show").hide();
+		jQuery(".cnb_vat_companies_required").removeAttr("required");
+	}
+}
+
+function cnb_profile_show_hide_fields(currentCountry) {
+	const euCountries = [
+		"AT",
+		"BE",
+		"BG",
+		"HR",
+		"CY",
+		"CZ",
+		"DK",
+		"EE",
+		"FI",
+		"FR",
+		"DE",
+		"GR",
+		"HU",
+		"IE",
+		"IT",
+		"LV",
+		"LT",
+		"LU",
+		"MT",
+		"NL",
+		"PL",
+		"PT",
+		"RO",
+		"SK",
+		"SI",
+		"ES",
+		"SE",
+	]; // source https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/zakendoen_met_het_buitenland/goederen_en_diensten_naar_andere_eu_landen/eu-landen_en_-gebieden/
+
+	if(jQuery.inArray(currentCountry,euCountries) !== -1) {
+		jQuery(".cnb_show_vat_toggle").show();
+		jQuery(".cnb_us_required").removeAttr("required");
+		//jQuery(".cnb_us_values_only").val('');
+		if(currentCountry === 'IE') {
+			jQuery(".cnb_ie_only").show();
+		}
+	} else if(currentCountry === 'US') {
+		jQuery(".cnb_show_vat_toggle, .cnb_vat_companies_show").hide();
+		jQuery(".cnb_us_show").show();
+		jQuery(".cnb_us_required").attr("required","required");
+		jQuery("#cnb-euvatbusiness, .cnb_vat_companies_required, #cnb_profile_vat").removeAttr("required checked");
+		//jQuery(".cnb_eu_values_only").val('');
+	} else {
+		jQuery(".cnb_us_show, .cnb_show_vat_toggle, .cnb_vat_companies_show").hide();
+		jQuery("#cnb-euvatbusiness, .cnb_us_required, .cnb_vat_companies_required, #cnb_profile_vat").removeAttr("required checked");
+		//jQuery(".cnb_eu_values_only, .cnb_us_values_only, .cnb_useu_values_only").val('');
+	}
+}
+
+function cnb_button_overview_add_new_click() {
+	jQuery("#cnb-button-overview-modal-add-new").trigger("click");
+	return false;
+}
+
+/**
+ * The equivalent of the PHP function `get_cnb_wordpress_upgrade_link`
  *
- * Used on the Domain upgrade page.
- * @param planId
+ * @return string URL of the upgrade URL
  */
-function cnb_get_checkout(planId) {
-	const data = {
-		'action': 'cnb_get_checkout',
-		'planId': planId,
-		'domainId': jQuery('#cnb_domain_id').val()
-	};
-	const cnb_notice = jQuery('.cnb-message');
-
-	cnb_notice.hide();
-	jQuery('.cnb-error-message').text('Processing your request, please wait...');
-	cnb_notice.addClass('notice notice-success');
-	cnb_notice.removeClass('notice-warning');
-	cnb_notice.show();
-
-	console.log(cnb_notice);
-
-	jQuery.post(ajaxurl, data, function(response) {
-		cnb_goto_checkout(response)
-	});
+function set_cnb_wordpress_upgrade_link() {
+	const action = jQuery('#admin_url').attr('value');
+	const email = jQuery('#admin_email').prop('value')
+	jQuery('#cnb-go-create-account').prop('href',
+		'https://www.callnowbutton.com/wordpress'
+		+ '?e=' + encodeURIComponent(email)
+		+ '&a=' + encodeURIComponent(action)
+		+ '&utm_source=wp-plugin&utm_medium=referral&utm_campaign=beta_tester&utm_term=sign-up-for-api');
 }
 
-/**
- * The callback function once an API response for a Stripe Checkout Session ID is received.
- * @param response
- */
-function cnb_goto_checkout(response) {
-	const cnb_notice = jQuery('.cnb-message');
-
-	if (response.status === 'success') {
-		jQuery('.cnb-error-message').text('Redirecting you...');
-		cnb_notice.addClass('notice notice-success');
-		cnb_notice.removeClass('notice-warning');
-		cnb_notice.show();
-
-		stripe.redirectToCheckout({sessionId: response.message});
-	}
-	if (response.status === 'error') {
-		jQuery('.cnb-error-message').text(response.message);
-		cnb_notice.addClass('notice notice-warning');
-		cnb_notice.removeClass('notice-success');
-		cnb_notice.show();
-	}
-}
-
-jQuery( document ).ready(function() {
+jQuery( function() {
+	// Generic
 	cnb_setup_colors();
 	cnb_setup_sliders();
 	cnb_hide_on_show_always();
@@ -395,16 +527,23 @@ jQuery( document ).ready(function() {
 	cnb_hide_edit_action_if_advanced();
 	cnb_hide_edit_domain_upgrade_if_advanced();
 	cnb_strip_beta_from_referrer();
-
-	if (typeof cnb_hide_on_modal_set !== 'undefined' && cnb_hide_on_modal_set === 1) {
-		cnb_hide_on_modal();
-	}
+	cnb_animate_saving();
+	cnb_setup_toggle_label_clicks();
 
 	if (typeof show_advanced_view_only_set !== 'undefined' && show_advanced_view_only_set && show_advanced_view_only_set === 1) {
 		show_advanced_view_only()
 	}
+	// This needs to go AFTER the "advanced_view" check so a modal does not get additional (unneeded) "advanced" items
+	if (typeof cnb_hide_on_modal_set !== 'undefined' && cnb_hide_on_modal_set === 1) {
+		cnb_hide_on_modal();
+	}
 
 	cnb_delete_action();
 	cnb_button_overview_modal();
-	cnb_domain_upgrade_currency();
+
+	// page: settings
+	set_cnb_wordpress_upgrade_link();
+
+	// page: Profile edit (and domain-upgrade, since it's in a modal there)
+	cnb_profile_edit_setup();
 });
