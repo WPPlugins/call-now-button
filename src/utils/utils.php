@@ -49,20 +49,14 @@ function cnb_get_options() { // Grabbing existing settings and creating them if 
  * Compares version numbers
  *
  * @param $cnb_options array The result of a basic `get_option('cnb')`
- * @return bool
+ * @return bool true if there has been an update, false otherwise
  */
 function cnb_update_needed($cnb_options) {
-    $pluginVersion 	= CNB_VERSION;
-    $setupVersion 	= array_key_exists('version', $cnb_options) ? $cnb_options['version'] : 0.1;
-    if($pluginVersion == $setupVersion) {
-        return false;
-    } elseif(substr($pluginVersion,0,3) > substr($setupVersion,0,3)) {
-        return true;
-    } elseif(substr($pluginVersion,0,3) == substr($setupVersion,0,3)) {
-        return substr($pluginVersion,-1) > substr($setupVersion,-1);
-    } else {
-        return false;
-    }
+    $setupVersion = array_key_exists('version', $cnb_options) ? $cnb_options['version'] : "0.1.0";
+
+    // 1 if version in DB is lower, 0 if the same, -1 if DB is higher than defined plugin (should never happen..)
+    $compare = version_compare(CNB_VERSION, $setupVersion);
+    return $compare === 1;
 }
 
 /**

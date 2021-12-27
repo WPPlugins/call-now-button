@@ -76,35 +76,46 @@ function cnb_domain_upgrade_notice_profile_saved() {
     }
 }
 
+function do_cnb_ajax_submit_profile() {
+    const form = jQuery('.call-now-button_page_call-now-button-domains .cnb-settings-profile');
+
+    // Prep data
+    const formData = form.serialize();
+    const data = {
+        action: 'cnb_settings_profile_save',
+        data: formData
+    };
+
+    try {
+        jQuery.post({
+            url: ajaxurl,
+            data: data,
+            success: function () {
+                // Close box
+                cnb_domain_upgrade_notice_profile_saved();
+                jQuery('#TB_closeWindowButton').trigger('click');
+            }
+        });
+    } catch (e) {
+        showMessage('error', e.message);
+    }
+    return false;
+}
 /**
  * This calls the admin-ajax action called 'cnb_settings_profile_save'
  */
 function cnb_ajax_submit_profile() {
-    jQuery('.buttons_page_call-now-button-domains .cnb-settings-profile #submit')
-        .on('click', function(){
-            const form = jQuery('.buttons_page_call-now-button-domains .cnb-settings-profile');
+    console.log('attaching listerers...');
+    jQuery('.call-now-button_page_call-now-button-domains .cnb-settings-profile')
+        .on('submit', function(e) {
+        e.preventDefault();
+        return do_cnb_ajax_submit_profile();
+    });
+    jQuery('.call-now-button_page_call-now-button-domains .cnb-settings-profile #submit')
+        .on('click', function(e){
+            e.preventDefault();
+            return do_cnb_ajax_submit_profile();
 
-            // Prep data
-            const formData = form.serialize();
-            const data = {
-                action: 'cnb_settings_profile_save',
-                data: formData
-            };
-
-            try {
-                jQuery.post({
-                    url: ajaxurl,
-                    data: data,
-                    success: function () {
-                        // Close box
-                        cnb_domain_upgrade_notice_profile_saved();
-                        jQuery('#TB_closeWindowButton').trigger('click');
-                    }
-                });
-            } catch (e) {
-                showMessage('error', e.message);
-            }
-            return false;
         });
 }
 

@@ -115,10 +115,11 @@ function cnb_create_days_of_week_array($original) {
  * @param $cta_pretext
  * @param $cta_button_text
  * @param $cta_button_link
+ * @param $cta_footer_notice
  *
  * @return null It <code>echo</code>s html output of the promobox
  */
- function cnb_promobox($color, $headline, $body, $icon = 'flag', $cta_pretext = null, $cta_button_text = 'Let\'s go', $cta_button_link = null) {
+ function cnb_promobox($color, $headline, $body, $icon = 'flag', $cta_pretext = null, $cta_button_text = 'Let\'s go', $cta_button_link = null, $cta_footer_notice = null) {
     $output = '
         <div id="cnb_upgrade_box" class="cnb-promobox">
             <div class="cnb-promobox-header cnb-promobox-header-'.$color.'">
@@ -151,7 +152,11 @@ function cnb_create_days_of_week_array($original) {
                         </div>';
                       }
         $output .= '
-                        <div class="clear"></div>
+                        <div class="clear"></div>';
+        if(!is_null($cta_footer_notice)) {
+          $output .= '<div class="nonessential" style="padding-top: 5px;">'.$cta_footer_notice.'</div>';
+        }
+        $output .= '
                     </div>
                     ';
     }
@@ -167,12 +172,22 @@ function cnb_create_days_of_week_array($original) {
 /**
  * Returns the url for the Upgrade to cloud page
  *
- * @return string admin page url
+ * @return string upgrade page url
  */
 function cnb_legacy_upgrade_page() {
     $url      = admin_url('admin.php');
     $new_link = add_query_arg( 'page', 'call-now-button-upgrade', $url );
     return esc_url_raw($new_link);
+}
+/**
+ * Returns the url for the Settings page
+ *
+ * @return string admin page url
+ */
+function cnb_settings_url() {
+    $url = admin_url('admin.php');
+    $new_link = add_query_arg('page', 'call-now-button-settings', $url);
+    return esc_url( $new_link );
 }
 
 /**
@@ -186,6 +201,5 @@ function get_cnb_wordpress_upgrade_link() {
 
 	return 'https://www.callnowbutton.com/wordpress'
         . '?e=' . $email
-        . '&a=' . $action
-        . '&utm_source=wp-plugin&utm_medium=referral&utm_campaign=beta_tester&utm_term=sign-up-for-api';
+        . '&a=' . $action;
 }

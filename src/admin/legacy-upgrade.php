@@ -95,9 +95,10 @@ function cnb_admin_page_legacy_upgrade_render() {
                     <hr>
                     <p class="cnb_align_center">From <strong>&euro;2.49/$2.99</strong> per month or <strong style="text-decoration:underline">FREE</strong> with subtle "<em>powered by</em>" branding.</p>',
                     'cloud',
-                    '<strong>Free and Paid options</strong>',
+                    'Go to <a href="'.cnb_settings_url().'">Settings</a> to upgrade manually<span class="hide-on-mobile"> or click <a href="'.get_cnb_wordpress_upgrade_link().'">Activate Premium</a></span>.',
                     'Activate Premium',
-                      get_cnb_wordpress_upgrade_link()
+                      get_cnb_wordpress_upgrade_link(),
+                    'Clicking "Activate Premium" will share your WordPress admin email and admin URL with callnowbutton.com so it can prefill your email and return you to this page when the process is done. None of this data is stored! When you click the "Activate" button on the next page, your email will be used for creating an account.'
                   );
                   ?>
                 </div>

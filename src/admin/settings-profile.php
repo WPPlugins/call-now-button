@@ -266,6 +266,7 @@ function cnb_admin_profile_edit_process_real($nonce, $profile) {
 function cnb_admin_profile_edit_process() {
     global $cnb_slug_base;
     $nonce = filter_input( INPUT_POST, '_wpnonce', FILTER_SANITIZE_STRING );
+    $page_source = filter_input( INPUT_POST, 'page_source', FILTER_SANITIZE_STRING );
     $profile = filter_input(
         INPUT_POST,
         'user',
@@ -279,13 +280,16 @@ function cnb_admin_profile_edit_process() {
         $transient_id = 'cnb-' . wp_generate_uuid4();
         set_transient( $transient_id, $notification, HOUR_IN_SECONDS );
 
+        if ($page_source === 'domain-upgrade') {
+            return;
+        }
         // Redirect
         // Create link
         $url           = admin_url( 'admin.php' );
         $redirect_link =
             add_query_arg(
                 array(
-                    'page'   => 'call-now-button-profile',
+                    'page'   => $cnb_slug_base . '-profile',
                     'tid'    => $transient_id
                 ),
                 $url );
@@ -318,7 +322,11 @@ function cnb_admin_page_profile_edit_render_form($modal = false) {
     <input type="hidden" name="page" value="call-now-button" />
     <input type="hidden" name="action" value="cnb_profile_edit" />
     <?php wp_nonce_field('cnb-profile-edit') ?>
-    <table class="form-table nav-tab-only">
+    <?php
+    // Modal likely means "via domain-upgrade", so we need to send users back there
+    if ($modal) { ?><input type="hidden" name="page_source" value="domain-upgrade" /><?php } ?>
+
+        <table class="form-table nav-tab-only">
         <tbody>
         <?php if(!$modal) { ?>
         <tr>

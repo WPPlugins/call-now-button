@@ -64,7 +64,7 @@ function cnb_domain_upgrade_overview($domain, $user) {
             });
             <?php } ?>
         </script>
-    <p>Your domain <strong><?php esc_html_e($domain->name) ?></strong> is currently on the <code><?php esc_html_e($domain->type) ?></code> cloud plan.</p>
+    <p>Your domain <strong><?php esc_html_e($domain->name) ?></strong> is currently on the Premium <code><?php esc_html_e($domain->type) ?></code> plan.</p>
 
     <form id="wp_domain_upgrade" method="post">
         <input type="hidden" name="cnb_domain_id" id="cnb_domain_id" value="<?php esc_attr_e($domain->id) ?>">
@@ -82,9 +82,9 @@ function cnb_domain_upgrade_overview($domain, $user) {
                 <div class="pricebox">
                     <h3 class="yearly">Yearly Plan</h3>
                     <div class="benefit">All branding removed</div>
-                    <div class="plan-amount"><span class="currency">€</span><span class="euros">1</span><span class="cents">.67</span><span class="timeframe">/month</span></div>
+                    <div class="plan-amount"><span class="currency">€</span><span class="euros">2</span><span class="cents">.49</span><span class="timeframe">/month</span></div>
                     <div class="billingprice">
-                        Billed at €19.99 annually
+                        Billed at €29.88 annually
                     </div>
                     <?php getProfileEditModal('button button-primary', 'Next', 'Verify your information', 'powered-by-eur-yearly'); ?>
                     <a class="button button-primary button-upgrade powered-by-eur-yearly" href="#" onclick="cnb_get_checkout('<?php _e($plan->id) ?>')">Upgrade</a>
@@ -94,9 +94,9 @@ function cnb_domain_upgrade_overview($domain, $user) {
                 <div class="pricebox">
                     <h3 class="">Monthly Plan</h3>
                     <div class="benefit">All branding removed</div>
-                    <div class="plan-amount"><span class="currency">€</span><span class="euros">4</span><span class="cents">.99</span><span class="timeframe">/month</span></div>
+                    <div class="plan-amount"><span class="currency">€</span><span class="euros">4</span><span class="cents">.98</span><span class="timeframe">/month</span></div>
                     <div class="billingprice">
-                        Billed at €4.99 monthly
+                        Billed at €4.98 monthly
                     </div>
                     <?php getProfileEditModal('button button-secondary', 'Next', 'Verify your information', 'powered-by-eur-monthly'); ?>
                     <a class="button button-secondary button-upgrade powered-by-eur-monthly" href="#" onclick="cnb_get_checkout('<?php _e($plan->id) ?>')">Upgrade</a>
@@ -107,9 +107,9 @@ function cnb_domain_upgrade_overview($domain, $user) {
                 <div class="pricebox">
                     <h3 class="yearly">Yearly Plan</h3>
                     <div class="benefit">All branding removed</div>
-                    <div class="plan-amount"><span class="currency">$</span><span class="euros">1</span><span class="cents">.99</span><span class="timeframe">/month</span></div>
+                    <div class="plan-amount"><span class="currency">$</span><span class="euros">2</span><span class="cents">.99</span><span class="timeframe">/month</span></div>
                     <div class="billingprice">
-                        Billed at $23.88 annually
+                        Billed at $34.88 annually
                     </div>
                     <?php getProfileEditModal('button button-primary', 'Next', 'Verify your information', 'powered-by-usd-yearly'); ?>
                     <a class="button button-primary button-upgrade powered-by-usd-yearly" href="#" onclick="cnb_get_checkout('<?php _e($plan->id) ?>')">Upgrade</a>
@@ -118,9 +118,9 @@ function cnb_domain_upgrade_overview($domain, $user) {
                 <div class="pricebox">
                     <h3 class="">Monthly Plan</h3>
                     <div class="benefit">All branding removed</div>
-                    <div class="plan-amount"><span class="currency">$</span><span class="euros">5</span><span class="cents">.99</span><span class="timeframe">/month</span></div>
+                    <div class="plan-amount"><span class="currency">$</span><span class="euros">5</span><span class="cents">.98</span><span class="timeframe">/month</span></div>
                     <div class="billingprice">
-                        Billed at $5.99 monthly
+                        Billed at $5.98 monthly
                     </div>
                     <?php getProfileEditModal('button button-secondary', 'Next', 'Verify your information', 'powered-by-usd-monthly'); ?>
                     <a class="button button-secondary button-upgrade powered-by-usd-monthly" href="#" onclick="cnb_get_checkout('<?php _e($plan->id) ?>')">Upgrade</a>
@@ -129,13 +129,14 @@ function cnb_domain_upgrade_overview($domain, $user) {
         </div>
     </form>
 
-    <p class="cnb-center">All <u>cloud</u> plans (free and paid) contain the following features:</p>
+    <p class="cnb-center">All <u>Premium</u> plans (free and paid) contain the following features:</p>
     <div  class="cnb-center" style="margin-bottom:50px;">
         <div><b>&check;</b> Phone, Email, Location, WhatsApp, Links</div>
-        <div><b>&check;</b> Unlimited buttons</div>
-        <div><b>&check;</b> Multibutton</div>
-        <div><b>&check;</b> Buttonbar (full width with multiple actions)</div>
+        <div><b>&check;</b> Multiple buttons</div>
+        <div><b>&check;</b> Multibutton&trade; (expandable single button with multiple actions)</div>
+        <div><b>&check;</b> Buttonbar&trade; (full width with multiple actions)</div>
         <div><b>&check;</b> Advanced page targeting options</div>
         <div><b>&check;</b> Scheduling</div>
+        <div><b>&check;</b> And more!</div>
     </div>
 <?php }

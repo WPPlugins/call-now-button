@@ -501,21 +501,6 @@ function cnb_button_overview_add_new_click() {
 	return false;
 }
 
-/**
- * The equivalent of the PHP function `get_cnb_wordpress_upgrade_link`
- *
- * @return string URL of the upgrade URL
- */
-function set_cnb_wordpress_upgrade_link() {
-	const action = jQuery('#admin_url').attr('value');
-	const email = jQuery('#admin_email').prop('value')
-	jQuery('#cnb-go-create-account').prop('href',
-		'https://www.callnowbutton.com/wordpress'
-		+ '?e=' + encodeURIComponent(email)
-		+ '&a=' + encodeURIComponent(action)
-		+ '&utm_source=wp-plugin&utm_medium=referral&utm_campaign=beta_tester&utm_term=sign-up-for-api');
-}
-
 jQuery( function() {
 	// Generic
 	cnb_setup_colors();
@@ -540,9 +525,6 @@ jQuery( function() {
 
 	cnb_delete_action();
 	cnb_button_overview_modal();
-
-	// page: settings
-	set_cnb_wordpress_upgrade_link();
 
 	// page: Profile edit (and domain-upgrade, since it's in a modal there)
 	cnb_profile_edit_setup();

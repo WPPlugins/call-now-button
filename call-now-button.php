@@ -3,7 +3,7 @@
 Plugin Name: Call Now Button
 Plugin URI: https://callnowbutton.com
 Description: Mobile visitors will see a <strong>Call Now Button</strong> on your website. Easy to use but flexible to meet more demanding requirements. Change placement and color, hide on specific pages, track how many people click them or conversions of your Google Ads campaigns. It's all optional but possible.
-Version: 1.0.0
+Version: 1.0.1
 Author: Jerry Rietveld
 Author URI: https://www.callnowbutton.com
 GitHub Plugin URI: https://github.com/callnowbutton/wp-plugin
@@ -26,7 +26,7 @@ License: GPL2
     Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
-define('CNB_VERSION', '1.0.0');
+define('CNB_VERSION', '1.0.1');
 define('CNB_NAME', 'Call Now Button');
 define('CNB_BASENAME', plugin_basename(__FILE__));
 define('CNB_BASEFOLDER', plugin_basename(dirname(__FILE__)));

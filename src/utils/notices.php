@@ -30,8 +30,10 @@ function cnb_settings_get_account_missing_notice() {
             <p>To activate Call Now Button Premium, you\'ll need an account at
                 <a href="https://app.callnowbutton.com?utm_source=wp-plugin&utm_medium=referral&utm_campaign=beta_tester&utm_term=sign-up-for-api">https://app.callnowbutton.com</a>, generate a unique key and paste that into the field below. There\'s 2 ways to do this:</p>
             <h4>Option 1: The fast track</h4>
-            <a class="button button-primary" id="cnb-go-create-account" href="">Take the fast track</a>
+            <a class="button button-primary" href="' . get_cnb_wordpress_upgrade_link() .'">Take the fast track</a>
+            <p class="nonessential">This shares your WordPress admin email and this page\'s URL with callnowbutton.com so it can prefill your email and return you to this page when the process is done. None of this data is stored! When you click the "Activate Premium" button on the next page, your email will be used for creating an account.</p>
             <p>In the fast track we\'ve tried to automate as much as possible of the process and make this as easy as possible.</p>
+
             <h4>Option 2: The manual process</h4>
             <ol>
                 <li>Create your account at <a href="https://app.callnowbutton.com?utm_source=wp-plugin&utm_medium=referral&utm_campaign=beta_tester&utm_term=sign-up-for-api">https://app.callnowbutton.com</a></li>
@@ -84,8 +86,6 @@ function cnb_settings_api_key_input() {
                 <tr class="when-cloud-enabled">
                 <th scope="row">API key</th>
                 <td>
-                    <input type="hidden" id="admin_email" value="'. esc_attr(get_bloginfo('admin_email')) .'">
-                    <input type="hidden" id="admin_url" value="'. esc_attr($settings_url) .'">
                     <input type="text" class="regular-text" name="cnb[api_key]"
                            placeholder="e.g. b52c3f83-38dc-4493-bc90-642da5be7e39"/>
                     '. get_submit_button(__('Save API key'), 'primary', 'submit', false).'

@@ -453,8 +453,8 @@ function cnb_admin_settings_page() {
         <p>If you need more phone numbers on a single page, then the Multibutton&trade; and the Buttonbar&trade; give you exactly what you need.</p>',
         'cloud',
         '<strong>Give it a try!</strong>',
-        'Enable Premium',
-          get_cnb_wordpress_upgrade_link()
+        'Learn more',
+          cnb_legacy_upgrade_page()
       );
       cnb_promobox(
         'grey',
