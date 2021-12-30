@@ -5,7 +5,7 @@ Tags: call button, click to call, convert, call now button, contact button
 Requires at least: 3.9
 Requires PHP: 5.4
 Tested up to: 5.8
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,6 +111,9 @@ Yes, you can upgrade to Premium to enable tons of extra features. Checkout [call
 
 
 == Changelog ==
+= 1.0.3  =
+* Fixes a plugin upgrade bug
+
 = 1.0.2  =
 * Fixes a domain name bug which caused a very sticky warning notice during the upgrade process
 

@@ -94,22 +94,25 @@ function cnb_update_options() {
         $cnb_options['tracking']  = !empty($cnb_options['tracking']) ? $cnb_options['tracking'] : $cnb_defaults['tracking'];
         $cnb_options['show']  = !empty($cnb_options['show']) ? $cnb_options['show'] : $cnb_defaults['show'];
 
-        $updated_options = array(
-            'active' => $cnb_options['active'],
-            'number' => $cnb_options['number'],
-            'text' => $cnb_options['text'],
-            'color' => $cnb_options['color'],
-            'iconcolor' => $cnb_options['iconcolor'],
-            'appearance' => $cnb_options['appearance'],
-            'hideIcon' => $cnb_options['hideIcon'],
-            'limit' => $cnb_options['limit'],
-            'frontpage' => $cnb_options['frontpage'],
-            'conversions' => $cnb_options['conversions'],
-            'zoom' => $cnb_options['zoom'],
-            'z-index' => $cnb_options['z-index'],
-            'tracking' => $cnb_options['tracking'],
-            'show' => $cnb_options['show'],
-            'version' => CNB_VERSION
+        $updated_options = array_merge(
+            $cnb_options,
+            array(
+                'active' => $cnb_options['active'],
+                'number' => $cnb_options['number'],
+                'text' => $cnb_options['text'],
+                'color' => $cnb_options['color'],
+                'iconcolor' => $cnb_options['iconcolor'],
+                'appearance' => $cnb_options['appearance'],
+                'hideIcon' => $cnb_options['hideIcon'],
+                'limit' => $cnb_options['limit'],
+                'frontpage' => $cnb_options['frontpage'],
+                'conversions' => $cnb_options['conversions'],
+                'zoom' => $cnb_options['zoom'],
+                'z-index' => $cnb_options['z-index'],
+                'tracking' => $cnb_options['tracking'],
+                'show' => $cnb_options['show'],
+                'version' => CNB_VERSION
+            )
         );
 
         if(array_key_exists('classic', $cnb_options) && $cnb_options['classic'] == 1 ) {
