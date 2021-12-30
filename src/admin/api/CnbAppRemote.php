@@ -160,7 +160,11 @@ class CnbAppRemote {
 
         $url = parse_url($siteUrl, PHP_URL_HOST);
         if ($url) {
-            return strtolower($url);
+            return
+                preg_replace('/^www\./', '',
+                trim(
+                    strtolower($url))
+                , 1);
         }
 
         // Fallback behavior
@@ -168,10 +172,17 @@ class CnbAppRemote {
         // 1: Strip everything after // (so to remove a potential protocol like http(s)://
         // 2: Strip the port if found, via :1234
         // 3: Strip everything after /, so that "example.org/test" becomes "example.org"
+        // 4: Lowercase & trim everything
+        // 5: Remove a potential "www." prefix
 
-        return strtolower(preg_replace( '/\/.*/', '',
-            preg_replace( '/:[0-9]+/', '',
-            preg_replace( '/.*\/\//', '', $siteUrl, 1 ), 1 ), 1 ));
+        return
+            preg_replace('/^www\./', '',
+            trim(
+                strtolower(preg_replace( '/\/.*/', '',
+                preg_replace( '/:[0-9]+/', '',
+                preg_replace( '/.*\/\//', '', $siteUrl, 1 ), 1 ), 1 ))
+                )
+                , 1);
     }
 
     /**
