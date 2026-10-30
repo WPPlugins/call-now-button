@@ -29,3 +29,6 @@ $wpdb->query(
        LIKE %s",
     $options_slug.'_dismissed_%' )
 );
+
+// Remove scheduled hook from src/admin/cron/cron.php
+wp_clear_scheduled_hook('cnb_wp_info');

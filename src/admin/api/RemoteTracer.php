@@ -1,5 +1,10 @@
 <?php
 
+namespace cnb\admin\api;
+
+// don't load directly
+defined( 'ABSPATH' ) || die( '-1' );
+
 /**
  * Used to keep track of all traces
  */
@@ -13,7 +18,8 @@ class RemoteTracer {
     /**
      * The constructor is private to prevent initiation with outer code.
      */
-    private function __construct() { }
+    private function __construct() {
+    }
 
     /**
      * The object is created from within the class itself only if the class has no instance.
@@ -21,7 +27,7 @@ class RemoteTracer {
      * @return RemoteTracer
      */
     public static function getInstance() {
-        if (self::$instance == null) {
+        if ( self::$instance === null ) {
             self::$instance = new RemoteTracer();
         }
 
@@ -36,7 +42,7 @@ class RemoteTracer {
     /**
      * @param $trace RemoteTrace
      */
-    public function addTrace($trace) {
+    public function addTrace( $trace ) {
         self::$instance->traces[] = $trace;
     }
 
@@ -48,7 +54,7 @@ class RemoteTracer {
     }
 
     /**
-     * Remove all traces (used by tests to reset the internal state
+     * Remove all traces (used by tests to reset the internal state)
      */
     public function clearTraces() {
         self::$instance->traces = array();
